@@ -1,0 +1,3125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fleet Rent & Leave Tracker</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            900: '#064e3b',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Client-Side PDF Generator (Works inside Google Sites & Mobile Iframes) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            background-image: radial-gradient(circle at top right, rgba(16, 185, 129, 0.08), transparent 40%),
+                              radial-gradient(circle at bottom left, rgba(99, 102, 241, 0.06), transparent 40%);
+        }
+        input[type="date"] {
+            color-scheme: dark;
+            cursor: pointer;
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            cursor: pointer;
+            opacity: 0.9;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.05);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(15, 23, 42, 0.2);
+            border-radius: 99px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(15, 23, 42, 0.4);
+        }
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #0f172a !important;
+            }
+            header, #adminTabNav, .print\:hidden {
+                display: none !important;
+            }
+            #adminTab-statement {
+                display: block !important;
+            }
+            .bg-slate-900\/40, .bg-slate-950, .bg-slate-900 {
+                background: #ffffff !important;
+                border-color: #cbd5e1 !important;
+                color: #0f172a !important;
+                box-shadow: none !important;
+            }
+            .text-white, .text-slate-100, .text-slate-200, .text-slate-300 {
+                color: #0f172a !important;
+            }
+            .text-slate-400, .text-slate-500 {
+                color: #475569 !important;
+            }
+            .text-emerald-400 {
+                color: #047857 !important;
+            }
+            .text-rose-400 {
+                color: #be123c !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col selection:bg-emerald-500 selection:text-slate-950">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-slate-950/80 backdrop-blur-md text-white shadow-xl px-4 py-3 md:px-6 md:py-4 flex justify-between items-center sticky top-0 z-40 border-b border-slate-800/60">
+        <div class="flex items-center space-x-3">
+            <div class="bg-gradient-to-br from-emerald-400 to-teal-600 text-slate-950 p-2 rounded-xl font-black flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 md:h-6 md:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10M21 16V13a4 4 0 00-4-4h-4" />
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-base md:text-lg font-black tracking-widest bg-gradient-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent">FLEETTRACK</h1>
+                <p class="text-[9px] md:text-xs text-slate-400 font-medium tracking-wide">Multi-Vehicle Rent, Service & Billing Portal</p>
+            </div>
+        </div>
+
+        <div id="userInfoHeader" class="hidden flex items-center space-x-2 md:space-x-4">
+            <span class="text-xs text-slate-300" id="userRoleBadge"></span>
+            <button onclick="logout()" class="flex items-center space-x-1 bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-rose-400 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+                <span class="hidden sm:inline">Logout</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Custom Modal Confirm System -->
+    <div id="customConfirmModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden transition-opacity duration-300 opacity-0">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-sm rounded-2xl p-6 shadow-2xl transform scale-95 transition-transform duration-300">
+            <h3 class="text-lg font-bold text-white mb-2" id="confirmTitle">Are you sure?</h3>
+            <p class="text-sm text-slate-400 mb-6" id="confirmMessage">This action cannot be undone.</p>
+            <div class="flex space-x-3">
+                <button id="confirmCancelBtn" class="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-bold text-sm transition">Cancel</button>
+                <button id="confirmProceedBtn" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl font-bold text-sm transition">Proceed</button>
+            </div>
+        </div>
+    </div>
+
+    <main class="flex-grow p-4 md:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <!-- Toast Notification Area -->
+        <div id="toast" class="fixed bottom-4 right-4 sm:top-20 sm:bottom-auto sm:right-4 transform translate-y-[100px] sm:translate-y-[-100px] opacity-0 transition-all duration-300 z-50 bg-slate-950 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-3 border border-slate-800">
+            <div id="toastIndicator" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></div>
+            <span id="toastMsg" class="text-xs md:text-sm font-semibold"></span>
+        </div>
+
+        <!-- ================= LOGIN SCREEN ================= -->
+        <section id="loginScreen" class="max-w-md mx-auto my-6 md:my-12 bg-slate-900/40 border border-slate-800/80 rounded-3xl shadow-2xl overflow-hidden backdrop-blur-md">
+            <div class="bg-gradient-to-br from-slate-950 to-slate-900 p-6 text-center border-b border-slate-800/60">
+                <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-500/30 flex items-center justify-center shadow-inner">
+                    <svg class="w-9 h-9 text-emerald-400" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="6" y="24" width="42" height="20" rx="6" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="3"/>
+                        <path d="M16 24L22 14H40L46 24" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="18" cy="46" r="6" fill="#0f172a" stroke="currentColor" stroke-width="3"/>
+                        <circle cx="42" cy="46" r="6" fill="#0f172a" stroke="currentColor" stroke-width="3"/>
+                        <path d="M52 16L58 22M58 16L52 22" stroke="#34d399" stroke-width="2.5" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <h2 class="text-2xl font-extrabold text-white tracking-tight">Fleet Logins</h2>
+                <p class="text-slate-400 text-xs mt-1 font-medium">Select your role to access ledger accounts</p>
+            </div>
+
+            <div class="p-6">
+                <div class="grid grid-cols-2 gap-2 bg-slate-950/60 p-1.5 rounded-2xl mb-6 border border-slate-800">
+                    <button onclick="switchLoginMode('driver')" id="loginBtnDriver" class="py-2.5 text-center text-sm font-extrabold rounded-xl transition-all shadow-lg bg-emerald-500 text-slate-950">
+                        🚗 Driver Panel
+                    </button>
+                    <button onclick="switchLoginMode('admin')" id="loginBtnAdmin" class="py-2.5 text-center text-sm font-extrabold rounded-xl transition-all text-slate-400 hover:text-slate-200">
+                        🛡️ Admin Console
+                    </button>
+                </div>
+
+                <!-- Driver Login Form -->
+                <form id="driverLoginForm" class="space-y-4" onsubmit="handleDriverLogin(event)">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Driver & Vehicle Profile</label>
+                        <select id="loginDriverSelect" class="w-full px-4 py-3 bg-slate-950/80 border border-slate-800 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none transition text-slate-200 text-sm font-medium"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Driver Security PIN</label>
+                        <input type="password" id="loginDriverPin" placeholder="••••" maxlength="6" class="w-full px-4 py-3 bg-slate-950/80 border border-slate-800 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-center text-2xl tracking-widest font-black" required>
+                    </div>
+                    <button type="submit" class="w-full py-3.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl shadow-lg shadow-emerald-500/10 transition-all transform active:scale-[0.98]">
+                        Access Driver Portal
+                    </button>
+                </form>
+
+                <!-- Admin Login Form -->
+                <form id="adminLoginForm" class="space-y-4 hidden" onsubmit="handleAdminLogin(event)">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Administrator Master PIN</label>
+                        <input type="password" id="loginAdminPin" placeholder="••••" class="w-full px-4 py-3 bg-slate-950/80 border border-slate-800 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-center text-2xl tracking-widest font-black" required>
+                    </div>
+                    <button type="submit" class="w-full py-3.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl shadow-lg transition-all transform active:scale-[0.98]">
+                        Open Administrator Console
+                    </button>
+                </form>
+
+                <div class="mt-6 pt-5 border-t border-slate-800/60 text-center">
+                    <span class="inline-block px-3 py-1.5 bg-slate-950 border border-slate-800 text-slate-400 rounded-full text-[10px] font-bold tracking-wider uppercase">
+                        🔒 Authorized Fleet Personnel Only
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= ADMIN CONSOLE ================= -->
+        <section id="adminConsole" class="hidden space-y-6">
+            <div id="adminTabNav" class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-950/50 p-3 rounded-2xl border border-slate-800/80 backdrop-blur-sm shadow-xl">
+                <div class="flex flex-wrap gap-1.5">
+                    <button onclick="switchAdminTab('reports')" id="tabBtn-reports" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl font-bold text-xs bg-emerald-500 text-slate-950 transition-all">
+                        📊 Live Billing Cycle
+                    </button>
+                    <button onclick="switchAdminTab('statement')" id="tabBtn-statement" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl font-bold text-xs text-slate-400 hover:bg-slate-900 hover:text-slate-200 transition-all">
+                        📄 Statements & PDF
+                    </button>
+                    <button onclick="switchAdminTab('drivers')" id="tabBtn-drivers" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl font-bold text-xs text-slate-400 hover:bg-slate-900 hover:text-slate-200 transition-all">
+                        👥 Fleet & Contracts
+                    </button>
+                    <button onclick="switchAdminTab('service')" id="tabBtn-service" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl font-bold text-xs text-slate-400 hover:bg-slate-900 hover:text-slate-200 transition-all">
+                        🔧 Service Tracker
+                    </button>
+                    <button onclick="switchAdminTab('bulk')" id="tabBtn-bulk" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl font-bold text-xs text-slate-400 hover:bg-slate-900 hover:text-slate-200 transition-all">
+                        📥 Bulk Upload & Advance
+                    </button>
+                    <button onclick="switchAdminTab('separation')" id="tabBtn-separation" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl font-bold text-xs text-slate-400 hover:bg-slate-900 hover:text-slate-200 transition-all">
+                        🚪 Separation & Notice
+                    </button>
+                    <button onclick="switchAdminTab('cloud')" id="tabBtn-cloud" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl font-bold text-xs text-slate-400 hover:bg-slate-900 hover:text-slate-200 transition-all">
+                        ☁️ Google Sheet Sync
+                    </button>
+                </div>
+                <div id="cloudSyncStatusBadge" class="text-[10px] font-bold px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-400">
+                    💾 Local Storage Mode
+                </div>
+            </div>
+
+            <!-- TAB 1: LIVE BILLING CYCLE -->
+            <div id="adminTab-reports" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-4 space-y-6">
+                    <div class="bg-slate-900/40 p-5 rounded-2xl border border-slate-800 shadow-xl space-y-4">
+                        <h3 class="text-sm font-extrabold text-white flex items-center space-x-2 uppercase tracking-wider">
+                            <span>📅 Focus Scope Selection</span>
+                        </h3>
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-slate-400 mb-1.5 uppercase tracking-wider">Select Driver & Vehicle</label>
+                            <select id="adminReportDriverSelect" onchange="updateAdminReportView()" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-slate-200 text-xs font-semibold"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-slate-400 mb-1.5 uppercase tracking-wider">Select Anniversary Cycle</label>
+                            <select id="adminReportCycleSelect" onchange="updateAdminReportView()" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-emerald-400 text-xs font-bold"></select>
+                        </div>
+
+                        <!-- Interactive Date-Range & As-Of-Today Simulator -->
+                        <div class="pt-3 border-t border-slate-800/80 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-black uppercase tracking-wider text-indigo-300">⏱️ Quick Balance Simulator</span>
+                                <span id="activeRangeTag" class="text-[9px] font-bold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Cycle View</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button type="button" onclick="applyQuickRangePreset('today')" class="px-2.5 py-1.5 bg-slate-950 hover:bg-emerald-500/20 hover:text-emerald-300 hover:border-emerald-500/40 border border-slate-800 rounded-lg text-[10px] font-bold text-slate-300 transition">
+                                    📍 Start → Today
+                                </button>
+                                <button type="button" onclick="applyQuickRangePreset('this_month')" class="px-2.5 py-1.5 bg-slate-950 hover:bg-emerald-500/20 hover:text-emerald-300 hover:border-emerald-500/40 border border-slate-800 rounded-lg text-[10px] font-bold text-slate-300 transition">
+                                    🗓️ This Month
+                                </button>
+                                <button type="button" onclick="applyQuickRangePreset('this_cycle')" class="px-2.5 py-1.5 bg-slate-950 hover:bg-emerald-500/20 hover:text-emerald-300 hover:border-emerald-500/40 border border-slate-800 rounded-lg text-[10px] font-bold text-slate-300 transition">
+                                    🔄 Current Cycle
+                                </button>
+                                <button type="button" onclick="applyQuickRangePreset('cycle_to_today')" class="px-2.5 py-1.5 bg-slate-950 hover:bg-emerald-500/20 hover:text-emerald-300 hover:border-emerald-500/40 border border-slate-800 rounded-lg text-[10px] font-bold text-slate-300 transition">
+                                    ⚡ Cycle → Today
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 pt-1">
+                                <div>
+                                    <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1">From Date</label>
+                                    <input type="date" id="simStartDate" onclick="this.showPicker && this.showPicker()" class="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-[11px] font-bold text-white outline-none focus:ring-1 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1">To / As-Of Date</label>
+                                    <input type="date" id="simEndDate" onclick="this.showPicker && this.showPicker()" class="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-[11px] font-bold text-white outline-none focus:ring-1 focus:ring-indigo-500">
+                                </div>
+                            </div>
+                            <button type="button" onclick="applyCustomDateRange()" class="w-full py-2 bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 rounded-xl text-[11px] font-black uppercase tracking-wider transition">
+                                Simulate Custom Date Range
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Driver & Vehicle Contract Card -->
+                    <div class="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white p-5 rounded-2xl shadow-xl border border-slate-800">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h4 class="text-[9px] uppercase font-black tracking-widest text-emerald-400">Active Fleet Agreement</h4>
+                                <h3 id="adminSummaryDriverName" class="text-xl font-extrabold mt-1">Driver</h3>
+                                <p id="adminSummaryVehiclePlate" class="text-xs font-mono font-bold text-indigo-300 mt-0.5">🚕 Vehicle</p>
+                            </div>
+                            <span id="adminSummaryJoinDateBadge" class="text-[10px] bg-slate-900 border border-slate-700 text-amber-400 px-2.5 py-1 rounded-lg font-bold">Joined: -</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4 mt-4 border-t border-slate-800/80 pt-4">
+                            <div>
+                                <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Daily Base Rent</span>
+                                <p id="adminSummaryDailyRent" class="text-base font-black text-slate-100">₹0</p>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Advance Held</span>
+                                <p id="adminSummaryAdvanceDeposit" class="text-base font-black text-emerald-400">₹0</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Balance Breakdown Card -->
+                    <div class="bg-slate-900/40 p-5 rounded-2xl border border-slate-800 shadow-xl space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <h3 class="text-xs font-extrabold text-white uppercase tracking-wider">Cycle Balance Breakdown</h3>
+                            <div id="adminSeverityBadgeContainer"></div>
+                        </div>
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center text-xs">
+                                <span class="text-slate-400">Cycle Total Days:</span>
+                                <span id="adminStatTotalDays" class="font-bold text-slate-100">0</span>
+                            </div>
+                            <div class="flex justify-between items-center text-xs text-blue-400">
+                                <span>Waived Leaves (No Carry-Fwd):</span>
+                                <span id="adminStatWaivedLeaves" class="font-extrabold">0 / 0 Days</span>
+                            </div>
+                            <div class="flex justify-between items-center text-xs text-orange-400">
+                                <span>Extra Charged Leaves:</span>
+                                <span id="adminStatUnwaivedLeaves" class="font-extrabold">0 Days</span>
+                            </div>
+                            <hr class="border-slate-800/80">
+                            <div class="flex justify-between items-center text-xs">
+                                <span class="text-slate-400">Expected Net Rent:</span>
+                                <span id="adminStatExpectedRent" class="text-sm font-black text-slate-100">₹0</span>
+                            </div>
+                            <div class="flex justify-between items-center text-xs text-emerald-400">
+                                <span>Credits Applied (Cash + Service):</span>
+                                <span id="adminStatTotalPaid" class="text-sm font-black">₹0</span>
+                            </div>
+                            <hr class="border-slate-800/80">
+                            <div class="flex justify-between items-center p-3 rounded-xl transition-all" id="adminBalanceContainer">
+                                <span class="text-xs font-black uppercase tracking-wider" id="adminBalanceLabel">Outstanding Balance Due:</span>
+                                <span id="adminStatBalance" class="text-base font-black">₹0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Calendar Grid & Quick Cash Entry -->
+                <div class="lg:col-span-8 bg-slate-900/20 p-5 rounded-2xl border border-slate-800/80 shadow-2xl flex flex-col justify-between">
+                    <div>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+                            <div>
+                                <h3 id="adminCalendarTitle" class="text-lg font-extrabold text-white">Billing Cycle Calendar</h3>
+                                <p class="text-[10px] text-slate-400 mt-0.5">Click any day card to classify Leave, Breakdown, Service, or Waive Rent.</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6 p-4 bg-slate-950/60 rounded-xl border border-slate-800/80 text-[10px] font-bold">
+                            <div class="flex items-center space-x-2"><div class="w-3 h-3 rounded bg-emerald-500"></div><span class="text-slate-300">Fully Paid</span></div>
+                            <div class="flex items-center space-x-2"><div class="w-3 h-3 rounded bg-amber-400"></div><span class="text-slate-300">Partial Paid</span></div>
+                            <div class="flex items-center space-x-2"><div class="w-3 h-3 rounded bg-rose-500"></div><span class="text-slate-300">Unpaid / Due</span></div>
+                            <div class="flex items-center space-x-2"><div class="w-3 h-3 rounded bg-blue-500"></div><span class="text-slate-300">Waived (Leave/Srv)</span></div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <div class="min-w-[280px]">
+                                <div class="grid grid-cols-7 gap-1.5 md:gap-2.5 mb-4">
+                                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1 uppercase tracking-widest">SUN</div>
+                                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1 uppercase tracking-widest">MON</div>
+                                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1 uppercase tracking-widest">TUE</div>
+                                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1 uppercase tracking-widest">WED</div>
+                                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1 uppercase tracking-widest">THU</div>
+                                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1 uppercase tracking-widest">FRI</div>
+                                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1 uppercase tracking-widest">SAT</div>
+                                    <div id="adminCalendarDays" class="col-span-7 grid grid-cols-7 gap-1.5 md:gap-2.5"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800/80 mt-4">
+                        <h4 class="text-xs font-black text-white mb-2.5 uppercase tracking-wider flex items-center space-x-1.5">
+                            <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-ping"></span>
+                            <span>⚡ Record Direct Cash / GPAY Receipt</span>
+                        </h4>
+                        <form id="adminLogPaymentForm" onsubmit="handleAdminLogPayment(event)" class="flex flex-col md:flex-row gap-3">
+                            <div class="flex-1">
+                                <input type="number" id="adminPaymentAmount" placeholder="Enter Cash Amount (e.g. 3000)" class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-xs font-semibold text-white placeholder-slate-500" required>
+                            </div>
+                            <div class="w-full md:w-44">
+                                <input type="date" id="adminPaymentDate" class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-xs font-bold text-white" required>
+                            </div>
+                            <button type="submit" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-5 py-2 rounded-lg font-black text-xs uppercase tracking-wider transition">
+                                Record Payment
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: STATEMENTS & PDF REPORT -->
+            <div id="adminTab-statement" class="space-y-6 hidden">
+                <div class="bg-slate-900/40 p-5 rounded-2xl border border-slate-800 shadow-xl">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-5 border-b border-slate-850 pb-4">
+                        <div>
+                            <h3 class="text-base font-extrabold text-white uppercase tracking-wider">📄 Billing Cycle Statement & Audit Schedule</h3>
+                            <p class="text-xs text-slate-400 mt-1">Switch drivers, pick any single cycle, or select <strong class="text-emerald-400">All Months Until Now</strong> for a full cumulative report.</p>
+                        </div>
+                        <div class="print:hidden flex flex-wrap gap-2">
+                            <button type="button" onclick="downloadStatementPdf()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider flex items-center space-x-1.5 transition-all shadow">
+                                <span>⬇️ Download PDF Statement</span>
+                            </button>
+                            <button type="button" onclick="copyStatementWhatsAppSummary()" class="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all">
+                                📋 Copy WhatsApp Summary
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Driver & Cycle Quick Switcher inside Statements Tab -->
+                    <div class="print:hidden space-y-3 mb-6 bg-slate-950/80 p-3.5 rounded-xl border border-slate-800">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[10px] font-extrabold text-slate-400 mb-1 uppercase tracking-wider">Select Driver</label>
+                                <select id="statementDriverSelect" onchange="handleStatementScopeChange()" class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs font-bold text-white outline-none focus:ring-1 focus:ring-emerald-500"></select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-extrabold text-slate-400 mb-1 uppercase tracking-wider">Select Cycle or All-Time Cumulative</label>
+                                <select id="statementCycleSelect" onchange="handleStatementScopeChange()" class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs font-bold text-emerald-400 outline-none focus:ring-1 focus:ring-emerald-500"></select>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-900">
+                            <span class="text-[10px] font-extrabold text-indigo-300 uppercase mr-1">⏱️ Quick Simulate:</span>
+                            <button type="button" onclick="applyQuickRangePreset('today', true)" class="px-2.5 py-1 bg-slate-900 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-300 border border-slate-800 rounded-lg text-[10px] font-bold">Start → Today</button>
+                            <button type="button" onclick="applyQuickRangePreset('this_month', true)" class="px-2.5 py-1 bg-slate-900 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-300 border border-slate-800 rounded-lg text-[10px] font-bold">This Calendar Month</button>
+                            <button type="button" onclick="applyQuickRangePreset('cycle_to_today', true)" class="px-2.5 py-1 bg-slate-900 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-300 border border-slate-800 rounded-lg text-[10px] font-bold">Current Cycle → Today</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="md:col-span-1 bg-slate-950 p-4 rounded-xl border border-slate-850 space-y-4 h-fit">
+                            <h4 class="text-xs font-black text-slate-400 uppercase tracking-widest">Cycle Account Summary</h4>
+                            <div class="space-y-3 text-xs">
+                                <div class="flex justify-between border-b border-slate-900 pb-2">
+                                    <span class="text-slate-400">Driver</span>
+                                    <span id="reportInvoiceDriverName" class="font-extrabold text-white">-</span>
+                                </div>
+                                <div class="flex justify-between border-b border-slate-900 pb-2">
+                                    <span class="text-slate-400">Vehicle Assigned</span>
+                                    <span id="reportInvoiceVehicle" class="font-mono font-bold text-indigo-300">-</span>
+                                </div>
+                                <div class="flex justify-between border-b border-slate-900 pb-2">
+                                    <span class="text-slate-400">Joining Date</span>
+                                    <span id="reportInvoiceJoinDate" class="font-extrabold text-amber-400">-</span>
+                                </div>
+                                <div class="flex justify-between border-b border-slate-900 pb-2">
+                                    <span class="text-slate-400">Cycle Window</span>
+                                    <span id="reportInvoicePeriod" class="font-extrabold text-emerald-400 text-[11px]">-</span>
+                                </div>
+                                <div class="flex justify-between border-b border-slate-900 pb-2">
+                                    <span class="text-slate-400">Total / Billable Days</span>
+                                    <span id="reportInvoiceDaysCount" class="font-extrabold text-slate-200">-</span>
+                                </div>
+                                <div class="flex justify-between border-b border-slate-900 pb-2">
+                                    <span class="text-slate-400">Waived Days</span>
+                                    <span id="reportInvoiceWaivedCount" class="font-extrabold text-blue-400">-</span>
+                                </div>
+                                <div class="flex justify-between border-b border-slate-900 pb-2">
+                                    <span class="text-slate-400">Total Expected Rent</span>
+                                    <span id="reportInvoiceExpectedTotal" class="font-extrabold text-slate-100">-</span>
+                                </div>
+                                <div class="flex justify-between border-b border-slate-900 pb-2">
+                                    <span class="text-slate-400">Cash / GPAY Payments</span>
+                                    <span id="reportInvoiceCashTotal" class="font-extrabold text-emerald-400">-</span>
+                                </div>
+                                <div class="flex justify-between border-b border-slate-900 pb-2">
+                                    <span class="text-slate-400">Driver Service Adjustment (+)</span>
+                                    <span id="reportInvoiceServiceCredit" class="font-extrabold text-amber-300">-</span>
+                                </div>
+                                <div class="flex justify-between border-b border-slate-900 pb-2">
+                                    <span class="text-slate-400">Total Credits Applied</span>
+                                    <span id="reportInvoicePaidTotal" class="font-extrabold text-emerald-400">-</span>
+                                </div>
+
+                                <!-- Toggle Checkbox for Advance Deposit Inclusion -->
+                                <div class="bg-slate-900/90 p-2.5 rounded-lg border border-slate-800 flex items-center justify-between">
+                                    <label for="reportIncludeAdvanceCheckbox" class="text-[11px] font-bold text-slate-300 cursor-pointer select-none">
+                                        Include Advance Deposit (<span id="reportInvoiceAdvance" class="text-emerald-400">₹0</span>)
+                                    </label>
+                                    <input type="checkbox" id="reportIncludeAdvanceCheckbox" onchange="renderStatementReportView()" class="w-4 h-4 accent-emerald-500 cursor-pointer">
+                                </div>
+
+                                <div class="flex justify-between p-2.5 rounded-lg bg-slate-900 text-sm font-bold border border-slate-800">
+                                    <span class="text-slate-300" id="reportInvoiceBalanceLabel">Net Balance Due:</span>
+                                    <span id="reportInvoiceBalance" class="text-slate-100">-</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="md:col-span-2 space-y-6">
+                            <!-- Payment Receipts Table -->
+                            <div class="space-y-2">
+                                <h4 class="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center justify-between">
+                                    <span>💵 Recorded Payment Receipts Log</span>
+                                    <span class="text-[10px] lowercase text-slate-500 font-semibold" id="receiptCountText">0 receipts found</span>
+                                </h4>
+                                <div class="bg-slate-950 rounded-xl border border-slate-850 overflow-hidden">
+                                    <table class="w-full text-left border-collapse text-xs">
+                                        <thead>
+                                            <tr class="border-b border-slate-850 text-slate-500 font-bold bg-slate-900/40">
+                                                <th class="py-2.5 px-4">Receipt Date</th>
+                                                <th class="py-2.5 px-4">Receipt ID & Audit Source</th>
+                                                <th class="py-2.5 px-4 text-right">Amount (INR)</th>
+                                                <th class="py-2.5 px-4 text-center print:hidden">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="reportInvoicePaymentsBody" class="divide-y divide-slate-900 text-slate-300"></tbody>
+                                    </table>
+                                    <div id="reportInvoicePaymentsEmpty" class="text-center py-6 text-slate-500 font-bold text-xs hidden">
+                                        No logged payments recorded for this billing cycle window.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Complete Day-by-Day Schedule Table -->
+                            <div class="space-y-2">
+                                <h4 class="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center justify-between">
+                                    <span>📅 Day-by-Day Rent, Leave & Adjustment Schedule</span>
+                                    <span class="text-[10px] text-slate-500 font-semibold">Full Cycle Audit</span>
+                                </h4>
+                                <div class="bg-slate-950 rounded-xl border border-slate-850 overflow-x-auto">
+                                    <table class="w-full text-left border-collapse text-xs">
+                                        <thead>
+                                            <tr class="border-b border-slate-850 text-slate-500 font-bold bg-slate-900/40">
+                                                <th class="py-2 px-3">Day #</th>
+                                                <th class="py-2 px-3">Calendar Date</th>
+                                                <th class="py-2 px-3">Classification / Adjustment</th>
+                                                <th class="py-2 px-3 text-right">Expected Rent</th>
+                                                <th class="py-2 px-3 text-right">Allocated Paid</th>
+                                                <th class="py-2 px-3 text-center">Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="reportDailyScheduleBody" class="divide-y divide-slate-900 text-slate-300"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: MANAGE FLEET & CONTRACTS -->
+            <div id="adminTab-drivers" class="grid grid-cols-1 lg:grid-cols-12 gap-6 hidden">
+                <div class="lg:col-span-4 bg-slate-900/40 p-5 rounded-2xl border border-slate-800 shadow-xl h-fit">
+                    <h3 class="text-sm font-extrabold text-white mb-4 flex items-center space-x-2 uppercase tracking-wider">
+                        <span>➕ Onboard Driver & Vehicle</span>
+                    </h3>
+                    <form onsubmit="handleCreateDriver(event)" class="space-y-3.5">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Driver Full Name</label>
+                            <input type="text" id="newDriverName" placeholder="e.g. Satish Kumar" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-1 focus:ring-emerald-500" required>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Assigned Vehicle Reg & Model</label>
+                            <input type="text" id="newDriverVehicle" placeholder="e.g. KL-01-CD-4521 (Swift Dzire)" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-1 focus:ring-emerald-500" required>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Daily Rent (₹)</label>
+                                <input type="number" id="newDriverRent" placeholder="1000" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-1 focus:ring-emerald-500" required>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Advance Deposit (₹)</label>
+                                <input type="number" id="newDriverAdvance" placeholder="5000" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-1 focus:ring-emerald-500" required>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Joining Date</label>
+                                <input type="date" id="newDriverJoinDate" onclick="this.showPicker && this.showPicker()" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-1 focus:ring-emerald-500" required>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Leaves / Cycle (No Carry-Fwd)</label>
+                                <input type="number" id="newDriverLeaves" placeholder="3" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-1 focus:ring-emerald-500" required>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Driver Security PIN</label>
+                            <input type="password" id="newDriverPin" placeholder="4 to 6 digits" maxlength="6" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-center text-white tracking-widest font-black" required>
+                        </div>
+                        <button type="submit" class="w-full py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition">
+                            Complete Onboarding
+                        </button>
+                    </form>
+                </div>
+
+                <div class="lg:col-span-8 bg-slate-900/20 p-5 rounded-2xl border border-slate-800/80 shadow-xl">
+                    <h3 class="text-sm font-extrabold text-white mb-4 uppercase tracking-wider">Active Fleet & Driver Agreements</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="border-b border-slate-850 text-slate-500 font-extrabold uppercase tracking-wider">
+                                    <th class="py-3 px-4">Driver & Assigned Vehicle</th>
+                                    <th class="py-3 px-4 text-right">Daily Rent</th>
+                                    <th class="py-3 px-4 text-center">Joined Date</th>
+                                    <th class="py-3 px-4 text-center">Advance Held</th>
+                                    <th class="py-3 px-4 text-center">PIN</th>
+                                    <th class="py-3 px-4 text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminDriversTableBody" class="divide-y divide-slate-850 text-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: SERVICE & MAINTENANCE TRACKER -->
+            <div id="adminTab-service" class="grid grid-cols-1 lg:grid-cols-12 gap-6 hidden">
+                <div class="lg:col-span-4 bg-slate-900/40 p-5 rounded-2xl border border-slate-800 shadow-xl h-fit">
+                    <h3 class="text-sm font-extrabold text-white mb-4 uppercase tracking-wider">🔧 Log Vehicle Service / Repair</h3>
+                    <form onsubmit="handleAdminLogService(event)" class="space-y-3.5">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Driver & Vehicle</label>
+                            <select id="serviceDriverSelect" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white font-semibold outline-none"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Service Date</label>
+                            <input type="date" id="serviceDateInput" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white font-bold outline-none" required>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Service / Repair Description</label>
+                            <input type="text" id="serviceDescInput" placeholder="e.g. Oil Change, Brake Pads" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none" required>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Service Cost (₹)</label>
+                                <input type="number" id="serviceCostInput" placeholder="1200" min="0" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white font-bold outline-none" required>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Paid By</label>
+                                <select id="servicePaidBySelect" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white font-bold outline-none">
+                                    <option value="owner">🏢 Owner</option>
+                                    <option value="driver">🚗 Driver (Credit Rent)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-850">
+                            <span class="text-xs font-bold text-slate-300">Waive Day's Rent?</span>
+                            <input type="checkbox" id="serviceWaiveRentCheckbox" checked class="w-4 h-4 accent-emerald-500 cursor-pointer">
+                        </div>
+                        <button type="submit" class="w-full py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition">
+                            Save Service Record
+                        </button>
+                    </form>
+                </div>
+
+                <div class="lg:col-span-8 bg-slate-900/20 p-5 rounded-2xl border border-slate-800/80 shadow-xl space-y-4">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <h3 class="text-sm font-extrabold text-white uppercase tracking-wider">Fleet Maintenance & Expense Log</h3>
+                        <div class="flex space-x-2 text-[11px] font-black">
+                            <span id="serviceOwnerTotalBadge" class="bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-3 py-1 rounded-lg">Owner Paid: ₹0</span>
+                            <span id="serviceDriverTotalBadge" class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-3 py-1 rounded-lg">Driver Paid: ₹0</span>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="border-b border-slate-850 text-slate-500 font-extrabold uppercase">
+                                    <th class="py-2.5 px-3">Date</th>
+                                    <th class="py-2.5 px-3">Driver & Vehicle</th>
+                                    <th class="py-2.5 px-3">Description</th>
+                                    <th class="py-2.5 px-3 text-right">Cost</th>
+                                    <th class="py-2.5 px-3 text-center">Paid By</th>
+                                    <th class="py-2.5 px-3 text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminServiceTableBody" class="divide-y divide-slate-850 text-slate-200"></tbody>
+                        </table>
+                        <div id="adminServiceEmpty" class="text-center py-8 text-slate-500 font-bold text-xs hidden">No service records logged yet.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 5: BULK UPLOAD & ADVANCE CAPTURE -->
+            <div id="adminTab-bulk" class="grid grid-cols-1 lg:grid-cols-12 gap-6 hidden">
+                <!-- Capture / Update Advance Deposit -->
+                <div class="lg:col-span-4 bg-slate-900/40 p-5 rounded-2xl border border-slate-800 shadow-xl h-fit space-y-4">
+                    <h3 class="text-sm font-extrabold text-white uppercase tracking-wider">💰 Capture / Top-Up Advance Deposit</h3>
+                    <form onsubmit="handleCaptureAdvance(event)" class="space-y-3.5">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Select Driver</label>
+                            <select id="advanceDriverSelect" onchange="syncAdvanceCurrentDisplay()" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white font-semibold outline-none"></select>
+                        </div>
+                        <div class="bg-slate-950 p-3 rounded-xl border border-slate-850 flex justify-between items-center text-xs">
+                            <span class="text-slate-400">Current Advance Held:</span>
+                            <span id="currentAdvanceDisplay" class="font-black text-emerald-400 text-sm">₹0</span>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Action Type</label>
+                            <select id="advanceActionMode" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white font-semibold outline-none">
+                                <option value="add">➕ Add Top-Up Amount to Existing</option>
+                                <option value="set">✏️ Set Exact Total Advance Amount</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Amount (₹)</label>
+                            <input type="number" id="advanceInputAmount" placeholder="e.g. 2000" min="0" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white font-bold outline-none" required>
+                        </div>
+                        <button type="submit" class="w-full py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl shadow transition">
+                            Update Advance Deposit
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Bulk CSV / Excel Payment & Attendance Upload -->
+                <div class="lg:col-span-8 bg-slate-900/20 p-5 rounded-2xl border border-slate-800/80 shadow-xl space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-white uppercase tracking-wider">📥 Bulk CSV / Excel Payment & Status Upload</h3>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Upload your CSV file or paste rows below. Re-importing dates automatically replaces old bulk rows for those dates.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="downloadSampleCsvTemplate()" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 px-3 py-1.5 rounded-xl text-[11px] font-bold transition">
+                                ⬇️ Download CSV Template
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Target Driver Account</label>
+                            <select id="bulkDriverSelect" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white font-semibold outline-none"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Upload CSV File (.csv)</label>
+                            <input type="file" id="bulkCsvFileInput" accept=".csv,.txt" onchange="handleCsvFileUpload(event)" class="w-full px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-300 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-500 file:text-slate-950 cursor-pointer">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Or Paste Rows Directly (Date, Rent_Paid, Status, Paid_By, Service_Cost)</label>
+                        <textarea id="bulkPasteTextarea" rows="4" oninput="parseBulkPreview()" placeholder="2026-09-15,900,No Leave,Owner,0&#10;2026-09-19,0,Leave,Owner,0&#10;2026-10-14,0,Service,Owner,5900" class="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-xs font-mono text-slate-200 outline-none focus:ring-1 focus:ring-emerald-500"></textarea>
+                    </div>
+
+                    <div id="bulkPreviewContainer" class="hidden space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-emerald-400">Preview (<span id="bulkParsedCount">0</span> rows ready — adjust dropdowns if needed)</span>
+                            <div class="space-x-2">
+                                <button type="button" onclick="clearBulkImport()" class="px-3 py-1.5 bg-slate-800 text-slate-300 rounded-lg text-xs font-bold">Clear</button>
+                                <button type="button" onclick="commitBulkImport()" class="px-4 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-lg text-xs font-black uppercase">Import All Rows</button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto bg-slate-950 rounded-xl border border-slate-850 max-h-64">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="border-b border-slate-850 text-slate-500 font-bold bg-slate-900/40">
+                                        <th class="py-2 px-3">Date</th>
+                                        <th class="py-2 px-3 text-right">Rent Paid</th>
+                                        <th class="py-2 px-3 text-center">Status Dropdown</th>
+                                        <th class="py-2 px-3 text-center">Service Paid By</th>
+                                        <th class="py-2 px-3 text-right">Service Cost</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bulkPreviewTableBody" class="divide-y divide-slate-900 text-slate-300"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 6: SEPARATION & NOTICE MANAGEMENT -->
+            <div id="adminTab-separation" class="grid grid-cols-1 lg:grid-cols-12 gap-6 hidden">
+                <div class="lg:col-span-4 bg-slate-900/40 p-5 rounded-2xl border border-slate-800 shadow-xl h-fit">
+                    <h3 class="text-sm font-extrabold text-white mb-4 uppercase tracking-wider">🚪 File Resignation Notice (1-Month)</h3>
+                    <form onsubmit="handleFileNotice(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Select Driver</label>
+                            <select id="noticeDriverSelect" class="w-full px-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white font-semibold outline-none"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Notice Submission Date</label>
+                            <input type="date" id="noticeFiledDate" class="w-full px-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white font-bold outline-none" required>
+                        </div>
+                        <button type="submit" class="w-full py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl shadow transition">
+                            Calculate 1-Month Relieving & Settlement
+                        </button>
+                    </form>
+                </div>
+
+                <div class="lg:col-span-8 bg-slate-900/20 p-5 rounded-2xl border border-slate-800/80 shadow-xl">
+                    <h3 class="text-sm font-extrabold text-white mb-4 uppercase tracking-wider">Active Notice & Full-and-Final Advance Settlement</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="border-b border-slate-850 text-slate-500 font-extrabold uppercase">
+                                    <th class="py-2.5 px-3">Driver</th>
+                                    <th class="py-2.5 px-3 text-center">Notice Date</th>
+                                    <th class="py-2.5 px-3 text-center">Relieving Date (+1 Mo)</th>
+                                    <th class="py-2.5 px-3 text-center">Advance vs Pending Due</th>
+                                    <th class="py-2.5 px-3 text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminSeparationTableBody" class="divide-y divide-slate-850 text-slate-200"></tbody>
+                        </table>
+                        <div id="adminSeparationEmpty" class="text-center py-8 text-slate-500 font-bold text-xs hidden">No resignation notices filed.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 7: GOOGLE SHEETS LIVE CLOUD DATABASE SYNC -->
+            <div id="adminTab-cloud" class="grid grid-cols-1 lg:grid-cols-12 gap-6 hidden">
+                <div class="lg:col-span-5 bg-slate-900/40 p-5 rounded-2xl border border-slate-800 shadow-xl space-y-4 h-fit">
+                    <h3 class="text-sm font-extrabold text-white uppercase tracking-wider">☁️ Connect Google Sheet Database</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Connect a free Google Sheet so your drivers and admin console share live data across all phones and computers automatically.
+                    </p>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 mb-1.5 uppercase">Google Apps Script Web App URL</label>
+                        <input type="url" id="googleSheetUrlInput" placeholder="https://script.google.com/macros/s/..../exec" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-emerald-300 font-mono outline-none focus:ring-1 focus:ring-emerald-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" onclick="saveGoogleSheetUrl()" class="py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase rounded-xl shadow transition">
+                            Save & Sync Now
+                        </button>
+                        <button type="button" onclick="pullFromGoogleSheet(true)" class="py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase rounded-xl transition">
+                            🔄 Pull Latest Data
+                        </button>
+                    </div>
+                    <button type="button" onclick="disconnectGoogleSheet()" class="w-full py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-xl text-[11px] font-bold transition">
+                        Disconnect & Use Local Browser Only
+                    </button>
+                </div>
+
+                <div class="lg:col-span-7 bg-slate-900/20 p-5 rounded-2xl border border-slate-800/80 shadow-xl space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-sm font-extrabold text-white uppercase tracking-wider">📋 2-Minute Setup Guide (100% Free)</h3>
+                        <button type="button" onclick="copyAppsScriptCode()" class="bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 px-3 py-1.5 rounded-lg text-[11px] font-bold transition">
+                            📋 Copy Script Code
+                        </button>
+                    </div>
+                    <ol class="list-decimal list-inside text-xs text-slate-300 space-y-1.5 bg-slate-950/70 p-4 rounded-xl border border-slate-850">
+                        <li>Open <a href="https://sheets.new" target="_blank" class="text-emerald-400 underline font-bold">sheets.new</a> in your browser to create a blank Google Sheet.</li>
+                        <li>In the top menu, click <strong class="text-white">Extensions → Apps Script</strong>.</li>
+                        <li>Delete any existing code, paste the script below, and click <strong class="text-white">Save (💾)</strong>.</li>
+                        <li>Click <strong class="text-white">Deploy → New deployment</strong>, choose type <strong class="text-emerald-400">Web app</strong>.</li>
+                        <li>Set <em>Execute as</em>: <strong class="text-white">Me</strong>, and <em>Who has access</em>: <strong class="text-emerald-400">Anyone</strong> → Click <strong class="text-white">Deploy</strong>.</li>
+                        <li>Copy the <strong class="text-amber-300">Web app URL</strong> and paste it on the left!</li>
+                    </ol>
+                    <textarea id="appsScriptTemplateBox" readonly rows="8" class="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-[11px] font-mono text-slate-300 outline-none select-all">function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName("FleetDB") || ss.insertSheet("FleetDB");
+  var raw = sheet.getRange("A1").getValue();
+  return ContentService.createTextOutput(raw || "{}").setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName("FleetDB") || ss.insertSheet("FleetDB");
+  var body = e.postData.contents;
+  sheet.getRange("A1").setValue(body);
+  sheet.getRange("A2").setValue("Last Synced: " + new Date().toLocaleString());
+  return ContentService.createTextOutput(JSON.stringify({ status: "ok" })).setMimeType(ContentService.MimeType.JSON);
+}</textarea>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= DRIVER PORTAL ================= -->
+        <section id="driverConsole" class="hidden max-w-2xl mx-auto space-y-5">
+            <!-- Driver Header Card -->
+            <div class="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 p-5 rounded-3xl border border-slate-800 shadow-2xl">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <span class="text-[10px] font-black uppercase tracking-widest text-emerald-400">Active Driver Account</span>
+                        <h2 id="driverWelcomeName" class="text-xl font-extrabold text-white mt-0.5">Driver Name</h2>
+                        <p id="driverWelcomeVehicle" class="text-xs font-mono font-bold text-indigo-300 mt-0.5">🚕 Vehicle</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] text-slate-400 block uppercase font-bold">Daily Rent</span>
+                        <span id="driverWelcomeRate" class="text-base font-black text-white">₹0</span>
+                        <span class="text-[10px] text-blue-400 block font-bold mt-0.5">Allowed Leaves: <span id="driverWelcomeLeaves">0</span>/mo</span>
+                    </div>
+                </div>
+
+                <!-- Summary Stats Row -->
+                <div class="grid grid-cols-3 gap-2.5 mt-4 pt-4 border-t border-slate-800/80">
+                    <div class="bg-slate-950/80 p-3 rounded-2xl border border-slate-800/80">
+                        <span class="text-[9px] font-bold text-slate-400 uppercase block">Cycle Paid</span>
+                        <span id="driverStatsPaid" class="text-sm sm:text-base font-black text-emerald-400">₹0</span>
+                    </div>
+                    <div class="bg-slate-950/80 p-3 rounded-2xl border border-slate-800/80">
+                        <span class="text-[9px] font-bold text-slate-400 uppercase block">Cycle Pending</span>
+                        <span id="driverStatsDue" class="text-sm sm:text-base font-black text-rose-400">₹0</span>
+                    </div>
+                    <div class="bg-slate-950/80 p-3 rounded-2xl border border-slate-800/80">
+                        <span class="text-[9px] font-bold text-slate-400 uppercase block">Leaves Used</span>
+                        <span id="driverStatsLeaves" class="text-sm sm:text-base font-black text-blue-400">0/0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Leave Quota Warning Banner -->
+            <div id="driverLeaveWarningBanner" class="hidden bg-amber-500/15 border border-amber-500/40 text-amber-200 p-3.5 rounded-2xl text-xs font-bold flex items-center space-x-2.5">
+                <span class="text-lg">⚠️</span>
+                <span>Monthly leave quota reached! Extra leaves do not carry forward and are charged at full daily rent unless waived by Admin.</span>
+            </div>
+
+            <!-- Cycle Switcher & Calendar -->
+            <div class="bg-slate-900/40 p-4 sm:p-5 rounded-3xl border border-slate-800 shadow-xl space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <button type="button" onclick="navigateDriverCycle(-1)" class="p-2.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-xl text-xs font-black text-slate-300">◀</button>
+                    <select id="driverCycleSelect" onchange="updateDriverDashboardView()" class="flex-1 px-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs font-bold text-emerald-400 text-center outline-none"></select>
+                    <button type="button" onclick="navigateDriverCycle(1)" class="p-2.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-xl text-xs font-black text-slate-300">▶</button>
+                </div>
+
+                <!-- Color Legend for Driver -->
+                <div class="grid grid-cols-4 gap-1.5 bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/80 text-[9px] font-bold text-center">
+                    <div class="flex items-center justify-center space-x-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="text-slate-300">Paid</span></div>
+                    <div class="flex items-center justify-center space-x-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span><span class="text-slate-300">Partial</span></div>
+                    <div class="flex items-center justify-center space-x-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span><span class="text-slate-300">Due</span></div>
+                    <div class="flex items-center justify-center space-x-1"><span class="w-2 h-2 rounded-full bg-blue-500"></span><span class="text-slate-300">Waived</span></div>
+                </div>
+
+                <p class="text-[11px] text-center text-slate-400">Tap any date below to log a payment, leave, service, or breakdown.</p>
+
+                <div class="grid grid-cols-7 gap-1.5">
+                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1">SUN</div>
+                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1">MON</div>
+                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1">TUE</div>
+                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1">WED</div>
+                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1">THU</div>
+                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1">FRI</div>
+                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1">SAT</div>
+                    <div id="driverCalendarDays" class="col-span-7 grid grid-cols-7 gap-1.5"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ================= DRIVER DAY ACTION MODAL ================= -->
+    <div id="driverDayModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden transition-opacity duration-300 opacity-0">
+        <div class="bg-slate-900 w-full max-w-sm rounded-2xl shadow-2xl border border-slate-800 overflow-hidden transform scale-95 transition-transform duration-300">
+            <div class="bg-slate-950 px-5 py-4 flex justify-between items-center border-b border-slate-800">
+                <h3 id="driverModalDateTitle" class="text-sm font-extrabold text-emerald-400">2026-09-15</h3>
+                <button type="button" onclick="closeDriverDayModal()" class="text-slate-400 hover:text-white text-lg font-bold">✕</button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Rent Payment Amount (₹)</label>
+                    <input type="number" id="driverModalAmountInput" placeholder="e.g. 900" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm font-bold text-white outline-none focus:ring-1 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Day Status / Exception</label>
+                    <select id="driverModalStatusSelect" onchange="toggleDriverServiceFields()" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs font-bold text-white outline-none">
+                        <option value="regular">🚗 Normal Working Day</option>
+                        <option value="leave">✈️ Leave / Off Day</option>
+                        <option value="service">🔧 Vehicle Service</option>
+                        <option value="breakdown">🛠️ Vehicle Breakdown</option>
+                        <option value="medical">🏥 Medical Issue</option>
+                    </select>
+                </div>
+                <div id="driverServiceDetailsBox" class="hidden space-y-3 bg-slate-950 p-3 rounded-xl border border-slate-850">
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Service / Repair Note</label>
+                        <input type="text" id="driverModalServiceDesc" placeholder="e.g. Oil Change / Puncture" class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white outline-none">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Cost (₹)</label>
+                            <input type="number" id="driverModalServiceCost" placeholder="0" class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white font-bold outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Paid By</label>
+                            <select id="driverModalServicePaidBy" class="w-full px-2 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white font-bold outline-none">
+                                <option value="driver">🚗 Me (Driver)</option>
+                                <option value="owner">🏢 Owner</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex space-x-2 pt-2">
+                    <button type="button" onclick="closeDriverDayModal()" class="flex-1 py-2.5 bg-slate-800 text-slate-300 rounded-xl text-xs font-bold">Cancel</button>
+                    <button type="button" onclick="saveDriverDayAction()" class="flex-1 py-2.5 bg-emerald-500 text-slate-950 rounded-xl text-xs font-black uppercase">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= ADMIN DAY DETAILS MODAL ================= -->
+    <div id="dayDetailsModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden transition-opacity duration-300 opacity-0">
+        <div class="bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-800 overflow-hidden transform scale-95 transition-transform duration-300">
+            <div class="bg-slate-950 text-white px-6 py-4 flex justify-between items-center border-b border-slate-800">
+                <div>
+                    <h3 id="modalDateString" class="text-sm font-extrabold tracking-wider uppercase text-emerald-400">2026-09-15</h3>
+                    <p class="text-xs text-slate-400" id="modalDriverHeaderName">Driver</p>
+                </div>
+                <button type="button" onclick="closeAdminDayModal()" class="text-slate-400 hover:text-white transition">✕</button>
+            </div>
+            <div class="p-6 space-y-4 text-slate-300">
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-850 grid grid-cols-2 gap-2 text-xs">
+                    <div>
+                        <span class="text-[9px] text-slate-500 uppercase font-black block">Expected Base Rent</span>
+                        <span class="font-extrabold text-slate-100 text-sm" id="modalBaseRentText">₹0</span>
+                    </div>
+                    <div>
+                        <span class="text-[9px] text-slate-500 uppercase font-black block">Allocated Payment</span>
+                        <span class="font-extrabold text-slate-100 text-sm" id="modalAllocatedPaymentText">₹0</span>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Configure Day Classification</label>
+                    <select id="modalDayStatusSelect" onchange="handleModalStatusChange()" class="w-full px-3 py-2.5 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 text-xs font-semibold focus:ring-1 focus:ring-emerald-500 outline-none">
+                        <option value="regular">🚗 Normal / Working Day</option>
+                        <option value="leave">✈️ Leave / Holiday</option>
+                        <option value="breakdown">🛠️ Vehicle Breakdown</option>
+                        <option value="service">🔧 Routine Vehicle Service</option>
+                        <option value="medical">🏥 Driver Medical Issue</option>
+                    </select>
+                </div>
+                <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-850 flex items-center justify-between">
+                    <div>
+                        <span class="text-[10px] font-black text-emerald-400 uppercase block tracking-wider">Waive Rent Charge</span>
+                        <p class="text-[10px] text-slate-400">Sets expected rent to ₹0 for this day.</p>
+                    </div>
+                    <input type="checkbox" id="modalWaiverCheckbox" class="w-5 h-5 accent-emerald-500 cursor-pointer">
+                </div>
+                <div class="flex space-x-3 pt-3 border-t border-slate-850">
+                    <button type="button" onclick="closeAdminDayModal()" class="w-1/2 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-bold text-xs uppercase">Cancel</button>
+                    <button type="button" onclick="saveAdminDayOverrides()" class="w-1/2 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl font-black text-xs uppercase shadow">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= EDIT DRIVER & VEHICLE MODAL ================= -->
+    <div id="editDriverModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden transition-opacity duration-300 opacity-0">
+        <div class="bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-800 overflow-hidden transform scale-95 transition-transform duration-300">
+            <div class="bg-slate-950 text-white px-6 py-4 flex justify-between items-center border-b border-slate-800">
+                <div>
+                    <h3 class="text-sm font-extrabold tracking-wider uppercase text-emerald-400">✏️ Edit Driver & Vehicle Details</h3>
+                    <p class="text-xs text-slate-400" id="editDriverSubtitle">Update agreement details</p>
+                </div>
+                <button type="button" onclick="closeEditDriverModal()" class="text-slate-400 hover:text-white transition">✕</button>
+            </div>
+            <form onsubmit="saveEditedDriver(event)" class="p-6 space-y-3.5 text-slate-300">
+                <input type="hidden" id="editDriverId">
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Driver Full Name</label>
+                    <input type="text" id="editDriverName" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white font-semibold outline-none focus:ring-1 focus:ring-emerald-500" required>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Assigned Vehicle Reg & Model</label>
+                    <input type="text" id="editDriverVehicle" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-indigo-300 font-mono font-bold outline-none focus:ring-1 focus:ring-emerald-500" required>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Daily Rent (₹)</label>
+                        <input type="number" id="editDriverRent" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white font-bold outline-none focus:ring-1 focus:ring-emerald-500" required>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Advance Deposit (₹)</label>
+                        <input type="number" id="editDriverAdvance" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-emerald-400 font-bold outline-none focus:ring-1 focus:ring-emerald-500" required>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Joining Date</label>
+                        <input type="date" id="editDriverJoinDate" onclick="this.showPicker && this.showPicker()" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white font-bold outline-none focus:ring-1 focus:ring-emerald-500" required>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Leaves / Cycle (No Carry-Fwd)</label>
+                        <input type="number" id="editDriverLeaves" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white font-bold outline-none focus:ring-1 focus:ring-emerald-500" required>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Driver Security PIN</label>
+                    <input type="text" id="editDriverPin" maxlength="6" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-center text-white tracking-widest font-black outline-none focus:ring-1 focus:ring-emerald-500" required>
+                </div>
+                <div class="flex space-x-3 pt-3 border-t border-slate-850">
+                    <button type="button" onclick="closeEditDriverModal()" class="w-1/2 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-bold text-xs uppercase">Cancel</button>
+                    <button type="submit" class="w-1/2 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl font-black text-xs uppercase shadow">Update Details</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Core Application Logic -->
+    <script>
+        const APP_STORAGE_KEY = 'fleet_rent_tracker_db_2026_v4';
+        const GSHEET_URL_KEY = 'fleet_rent_tracker_gsheet_url';
+
+        let state = {
+            currentUser: null,
+            activeAdminTab: 'reports',
+            selectedDriverId: 'driver_1',
+            selectedCycleIndex: 0,
+            customRange: null,
+            googleSheetUrl: localStorage.getItem(GSHEET_URL_KEY) || '',
+            drivers: {},
+            payments: [],
+            dayOverrides: {},
+            notices: [],
+            services: []
+        };
+
+        let parsedBulkRows = [];
+
+        function getInitialDatabase() {
+            const drivers = {
+                'driver_1': {
+                    id: 'driver_1',
+                    name: 'Sample Driver',
+                    vehicleNumber: 'KL-01-AA-0001',
+                    dailyRent: 900,
+                    advanceDeposit: 5000,
+                    joinDate: '2026-09-01',
+                    allocatedLeaves: 3,
+                    pin: '1111'
+                }
+            };
+            return { drivers, payments: [], dayOverrides: {}, notices: [], services: [] };
+        }
+
+        function loadDatabase() {
+            try {
+                const raw = localStorage.getItem(APP_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state.drivers = parsed.drivers || {};
+                    state.payments = parsed.payments || [];
+                    state.dayOverrides = parsed.dayOverrides || {};
+                    state.notices = parsed.notices || [];
+                    state.services = parsed.services || [];
+                } else {
+                    const initial = getInitialDatabase();
+                    state.drivers = initial.drivers;
+                    state.payments = initial.payments;
+                    state.dayOverrides = initial.dayOverrides;
+                    state.notices = initial.notices;
+                    state.services = initial.services;
+                    saveDatabase();
+                }
+            } catch (err) {
+                console.error("Failed to load DB, fallback.", err);
+                const initial = getInitialDatabase();
+                state.drivers = initial.drivers;
+                state.payments = initial.payments;
+                state.dayOverrides = initial.dayOverrides;
+                state.notices = initial.notices;
+                state.services = initial.services;
+            }
+        }
+
+        function saveDatabase() {
+            const payload = {
+                drivers: state.drivers,
+                payments: state.payments,
+                dayOverrides: state.dayOverrides,
+                notices: state.notices,
+                services: state.services
+            };
+            localStorage.setItem(APP_STORAGE_KEY, JSON.stringify(payload));
+            pushToGoogleSheet(payload);
+        }
+
+        function updateCloudBadge(statusText, isConnected) {
+            const badge = document.getElementById('cloudSyncStatusBadge');
+            if (!badge) return;
+            badge.textContent = statusText;
+            badge.className = isConnected
+                ? "text-[10px] font-bold px-3 py-1.5 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-300"
+                : "text-[10px] font-bold px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-400";
+        }
+
+        async function pushToGoogleSheet(payload) {
+            if (!state.googleSheetUrl) return;
+            updateCloudBadge("⏳ Syncing to Sheet...", true);
+            try {
+                await fetch(state.googleSheetUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                updateCloudBadge("☁️ Google Sheet Live", true);
+            } catch (err) {
+                console.error("Google Sheet push error:", err);
+                updateCloudBadge("⚠️ Sync Error (Saved Locally)", false);
+            }
+        }
+
+        async function pullFromGoogleSheet(notify = false) {
+            if (!state.googleSheetUrl) {
+                updateCloudBadge("💾 Local Storage Mode", false);
+                return;
+            }
+            updateCloudBadge("⏳ Loading from Sheet...", true);
+            try {
+                const res = await fetch(state.googleSheetUrl);
+                const data = await res.json();
+                if (data && data.drivers && Object.keys(data.drivers).length > 0) {
+                    state.drivers = data.drivers;
+                    state.payments = data.payments || [];
+                    state.dayOverrides = data.dayOverrides || {};
+                    state.notices = data.notices || [];
+                    state.services = data.services || [];
+                    localStorage.setItem(APP_STORAGE_KEY, JSON.stringify(data));
+                    populateLoginDriverSelect();
+                    if (state.currentUser && state.currentUser.role === 'admin') {
+                        populateAdminReportControls();
+                        updateAdminReportView();
+                    }
+                    if (notify) showToast("Synced latest records from Google Sheet!");
+                } else if (notify) {
+                    pushToGoogleSheet({
+                        drivers: state.drivers,
+                        payments: state.payments,
+                        dayOverrides: state.dayOverrides,
+                        notices: state.notices,
+                        services: state.services
+                    });
+                    showToast("Initialized Google Sheet with your current records!");
+                }
+                updateCloudBadge("☁️ Google Sheet Live", true);
+            } catch (err) {
+                console.error("Google Sheet pull error:", err);
+                updateCloudBadge("⚠️ Sheet Offline (Using Cache)", false);
+                if (notify) showToast("Could not reach Google Sheet URL. Check permissions.", false);
+            }
+        }
+
+        function initCloudSyncTab() {
+            document.getElementById('googleSheetUrlInput').value = state.googleSheetUrl || '';
+        }
+
+        function saveGoogleSheetUrl() {
+            const url = document.getElementById('googleSheetUrlInput').value.trim();
+            if (!url || !url.startsWith('https://script.google.com/')) {
+                showToast("Please enter a valid Google Apps Script Web App URL.", false);
+                return;
+            }
+            state.googleSheetUrl = url;
+            localStorage.setItem(GSHEET_URL_KEY, url);
+            pullFromGoogleSheet(true);
+        }
+
+        function disconnectGoogleSheet() {
+            state.googleSheetUrl = '';
+            localStorage.removeItem(GSHEET_URL_KEY);
+            document.getElementById('googleSheetUrlInput').value = '';
+            updateCloudBadge("💾 Local Storage Mode", false);
+            showToast("Disconnected Google Sheet. Using local storage.");
+        }
+
+        function copyAppsScriptCode() {
+            const textarea = document.getElementById('appsScriptTemplateBox');
+            textarea.select();
+            document.execCommand('copy');
+            showToast("Apps Script code copied to clipboard!");
+        }
+
+        let confirmPromiseResolver = null;
+        function showCustomConfirm(title, message) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            const modal = document.getElementById('customConfirmModal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modal.querySelector('.transform').classList.remove('scale-95');
+            }, 10);
+            return new Promise((resolve) => { confirmPromiseResolver = resolve; });
+        }
+
+        function closeConfirmModal(outcome) {
+            const modal = document.getElementById('customConfirmModal');
+            modal.classList.add('opacity-0');
+            modal.querySelector('.transform').classList.add('scale-95');
+            setTimeout(() => { modal.classList.add('hidden'); }, 300);
+            if (confirmPromiseResolver) {
+                confirmPromiseResolver(outcome);
+                confirmPromiseResolver = null;
+            }
+        }
+
+        document.getElementById('confirmCancelBtn').onclick = () => closeConfirmModal(false);
+        document.getElementById('confirmProceedBtn').onclick = () => closeConfirmModal(true);
+
+        function showToast(message, isSuccess = true) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMsg');
+            const indicator = document.getElementById('toastIndicator');
+            toastMsg.textContent = message;
+            indicator.className = `w-2.5 h-2.5 rounded-full ${isSuccess ? 'bg-emerald-500' : 'bg-rose-500'}`;
+            toast.classList.remove('opacity-0', 'translate-y-[100px]', 'sm:translate-y-[-100px]');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[100px]', 'sm:translate-y-[-100px]');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 3000);
+        }
+
+        function switchLoginMode(mode) {
+            const btnDriver = document.getElementById('loginBtnDriver');
+            const btnAdmin = document.getElementById('loginBtnAdmin');
+            const formDriver = document.getElementById('driverLoginForm');
+            const formAdmin = document.getElementById('adminLoginForm');
+
+            if (mode === 'driver') {
+                btnDriver.className = "py-2.5 text-center text-sm font-extrabold rounded-xl transition-all shadow-lg bg-emerald-500 text-slate-950";
+                btnAdmin.className = "py-2.5 text-center text-sm font-extrabold rounded-xl transition-all text-slate-400 hover:text-slate-200";
+                formDriver.classList.remove('hidden');
+                formAdmin.classList.add('hidden');
+            } else {
+                btnAdmin.className = "py-2.5 text-center text-sm font-extrabold rounded-xl transition-all shadow-lg bg-emerald-500 text-slate-950";
+                btnDriver.className = "py-2.5 text-center text-sm font-extrabold rounded-xl transition-all text-slate-400 hover:text-slate-200";
+                formAdmin.classList.remove('hidden');
+                formDriver.classList.add('hidden');
+            }
+        }
+
+        function populateLoginDriverSelect() {
+            const select = document.getElementById('loginDriverSelect');
+            select.innerHTML = '';
+            Object.values(state.drivers).forEach(d => {
+                const opt = document.createElement('option');
+                opt.value = d.id;
+                opt.textContent = `${d.name} ${d.vehicleNumber ? '(' + d.vehicleNumber + ')' : ''}`;
+                select.appendChild(opt);
+            });
+        }
+
+        function handleDriverLogin(event) {
+            event.preventDefault();
+            const driverId = document.getElementById('loginDriverSelect').value;
+            const inputPin = document.getElementById('loginDriverPin').value;
+            const driver = state.drivers[driverId];
+            if (driver && driver.pin === inputPin) {
+                state.currentUser = { role: 'driver', id: driverId };
+                document.getElementById('loginDriverPin').value = '';
+                showToast(`Welcome ${driver.name}!`);
+                enterConsole();
+            } else {
+                showToast("Invalid Driver PIN.", false);
+            }
+        }
+
+        function handleAdminLogin(event) {
+            event.preventDefault();
+            const inputPin = document.getElementById('loginAdminPin').value;
+            if (inputPin === 'admin123' || inputPin === 'admin') {
+                state.currentUser = { role: 'admin' };
+                document.getElementById('loginAdminPin').value = '';
+                showToast("Master authorization accepted.");
+                enterConsole();
+            } else {
+                showToast("Access Denied.", false);
+            }
+        }
+
+        function enterConsole() {
+            document.getElementById('loginScreen').classList.add('hidden');
+            const header = document.getElementById('userInfoHeader');
+            const roleBadge = document.getElementById('userRoleBadge');
+            header.classList.remove('hidden');
+
+            if (state.currentUser.role === 'admin') {
+                roleBadge.innerHTML = `<span class="bg-indigo-950/80 border border-indigo-800 text-indigo-300 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider">🛡️ Admin</span>`;
+                document.getElementById('adminConsole').classList.remove('hidden');
+                document.getElementById('driverConsole').classList.add('hidden');
+                populateAdminReportControls();
+                switchAdminTab('reports');
+            } else {
+                const driver = state.drivers[state.currentUser.id];
+                roleBadge.innerHTML = `<span class="bg-emerald-950/80 border border-emerald-800 text-emerald-300 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider">🚗 ${driver.name}</span>`;
+                document.getElementById('adminConsole').classList.add('hidden');
+                document.getElementById('driverConsole').classList.remove('hidden');
+                initDriverConsole();
+            }
+        }
+
+        function logout() {
+            state.currentUser = null;
+            document.getElementById('userInfoHeader').classList.add('hidden');
+            document.getElementById('adminConsole').classList.add('hidden');
+            document.getElementById('driverConsole').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden');
+            populateLoginDriverSelect();
+            showToast("Logged out securely.");
+        }
+
+        // ================= CUSTOM ANNIVERSARY BILLING CYCLES =================
+        function getDriverCycles(driver) {
+            const joinDate = new Date((driver.joinDate || '2026-06-01') + 'T00:00:00');
+            const today = new Date();
+            const todayEnd = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59);
+            const cycles = [];
+            const maxSafetyLimit = 120;
+
+            const formatISO = (dt) => {
+                const y = dt.getFullYear();
+                const m = String(dt.getMonth() + 1).padStart(2, '0');
+                const d = String(dt.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            };
+            const formatLabel = (dt) => dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+
+            for (let i = 0; i < maxSafetyLimit; i++) {
+                const start = new Date(joinDate.getFullYear(), joinDate.getMonth() + i, joinDate.getDate());
+                if (i > 0 && start > todayEnd) break;
+
+                const end = new Date(joinDate.getFullYear(), joinDate.getMonth() + i + 1, joinDate.getDate() - 1);
+                const isCurrent = todayEnd >= start && todayEnd <= new Date(end.getFullYear(), end.getMonth(), end.getDate(), 23, 59, 59);
+
+                cycles.push({
+                    index: i,
+                    startStr: formatISO(start),
+                    endStr: formatISO(end),
+                    label: `${formatLabel(start)} → ${formatLabel(end)}${isCurrent ? ' (Current)' : ''}`
+                });
+            }
+            return cycles;
+        }
+
+        function calculateCycleLedger(driverId, cycleIndex, overrideRange = null) {
+            const driver = state.drivers[driverId];
+            if (!driver) return null;
+
+            const cycles = getDriverCycles(driver);
+            const isAllMonths = (cycleIndex === 'ALL' || cycleIndex === -1);
+
+            const formatISO = (dt) => {
+                const y = dt.getFullYear();
+                const m = String(dt.getMonth() + 1).padStart(2, '0');
+                const d = String(dt.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            };
+            const formatLabel = (dt) => dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+
+            const todayStr = formatISO(new Date());
+            let activeCycle;
+            if (overrideRange && overrideRange.startStr && overrideRange.endStr) {
+                activeCycle = {
+                    index: 'CUSTOM',
+                    startStr: overrideRange.startStr,
+                    endStr: overrideRange.endStr,
+                    label: overrideRange.label || `${formatLabel(new Date(overrideRange.startStr + 'T00:00:00'))} → ${formatLabel(new Date(overrideRange.endStr + 'T00:00:00'))}`
+                };
+            } else if (isAllMonths) {
+                activeCycle = {
+                    index: 'ALL',
+                    startStr: cycles[0].startStr,
+                    endStr: todayStr >= cycles[0].startStr ? todayStr : cycles[0].endStr,
+                    label: `All Months Until Now (${formatLabel(new Date(cycles[0].startStr + 'T00:00:00'))} → ${formatLabel(new Date((todayStr >= cycles[0].startStr ? todayStr : cycles[0].endStr) + 'T00:00:00'))})`
+                };
+            } else {
+                activeCycle = cycles[cycleIndex] || cycles[0];
+            }
+
+            const dates = [];
+            let curr = new Date(activeCycle.startStr + 'T00:00:00');
+            const end = new Date(activeCycle.endStr + 'T00:00:00');
+            let dayCounter = 1;
+
+            while (curr <= end) {
+                dates.push({
+                    dayNum: dayCounter++,
+                    dateStr: formatISO(curr)
+                });
+                curr.setDate(curr.getDate() + 1);
+            }
+
+            // Strict Use-It-or-Lose-It per-cycle leave allowance (no carry-forward across months)
+            const leavesUsedByCycle = {};
+            const waivedLeavesByCycle = {};
+            const unwaivedLeavesByCycle = {};
+            const allocatedLeavesLimit = driver.allocatedLeaves || 0;
+
+            const getCycleKeyForDate = (dateStr) => {
+                const matched = cycles.find(c => dateStr >= c.startStr && dateStr <= c.endStr);
+                return matched ? matched.index : 0;
+            };
+
+            const touchedCycleKeys = new Set();
+            dates.forEach(dItem => touchedCycleKeys.add(getCycleKeyForDate(dItem.dateStr)));
+
+            const processedDays = dates.map(dItem => {
+                const override = state.dayOverrides[`${driverId}_${dItem.dateStr}`] || { status: 'regular', waived: false };
+                let actualWaived = false;
+                const cKey = getCycleKeyForDate(dItem.dateStr);
+                if (!leavesUsedByCycle[cKey]) {
+                    leavesUsedByCycle[cKey] = 0;
+                    waivedLeavesByCycle[cKey] = 0;
+                    unwaivedLeavesByCycle[cKey] = 0;
+                }
+
+                if (override.status === 'leave') {
+                    leavesUsedByCycle[cKey]++;
+                    if (leavesUsedByCycle[cKey] <= allocatedLeavesLimit) {
+                        actualWaived = true;
+                        waivedLeavesByCycle[cKey]++;
+                    } else {
+                        actualWaived = override.adminApprovedWaiver === true;
+                        if (actualWaived) waivedLeavesByCycle[cKey]++;
+                        else unwaivedLeavesByCycle[cKey]++;
+                    }
+                } else if (['breakdown', 'service', 'medical'].includes(override.status)) {
+                    actualWaived = override.waived !== undefined ? override.waived : true;
+                }
+
+                const expectedRent = actualWaived ? 0 : driver.dailyRent;
+
+                return {
+                    dayNum: dItem.dayNum,
+                    dateStr: dItem.dateStr,
+                    rawStatus: override.status,
+                    waived: actualWaived,
+                    expectedRent: expectedRent,
+                    allocatedAmount: 0,
+                    paymentStatus: 'unpaid'
+                };
+            });
+
+            const cyclePayments = state.payments.filter(p =>
+                p.driverId === driverId && p.date >= activeCycle.startStr && p.date <= activeCycle.endStr
+            );
+            const cashPaidAmount = cyclePayments.reduce((sum, p) => sum + Number(p.amount), 0);
+
+            const driverPaidServices = state.services.filter(s =>
+                s.driverId === driverId && s.paidBy === 'driver' && s.date >= activeCycle.startStr && s.date <= activeCycle.endStr
+            );
+            const serviceCreditAmount = driverPaidServices.reduce((sum, s) => sum + Number(s.cost), 0);
+
+            const totalPaidAmount = cashPaidAmount + serviceCreditAmount;
+            let remainingPool = totalPaidAmount;
+
+            processedDays.forEach(day => {
+                if (day.expectedRent === 0) {
+                    day.allocatedAmount = 0;
+                    day.paymentStatus = 'waived';
+                } else if (remainingPool >= day.expectedRent) {
+                    day.allocatedAmount = day.expectedRent;
+                    remainingPool -= day.expectedRent;
+                    day.paymentStatus = 'paid';
+                } else if (remainingPool > 0) {
+                    day.allocatedAmount = remainingPool;
+                    remainingPool = 0;
+                    day.paymentStatus = 'partial';
+                } else {
+                    day.allocatedAmount = 0;
+                    day.paymentStatus = 'unpaid';
+                }
+            });
+
+            const totalExpectedRent = processedDays.reduce((sum, d) => sum + d.expectedRent, 0);
+            const pendingDue = totalExpectedRent - totalPaidAmount;
+            const leaveDaysCount = processedDays.filter(d => d.rawStatus === 'leave').length;
+            const totalWaivedLeavesActual = Object.values(waivedLeavesByCycle).reduce((a, b) => a + b, 0);
+            const totalUnwaivedLeavesActual = Object.values(unwaivedLeavesByCycle).reduce((a, b) => a + b, 0);
+            const unpaidDaysCount = processedDays.filter(d => d.paymentStatus === 'unpaid' || d.paymentStatus === 'partial').length;
+            const billableDaysCount = processedDays.filter(d => !d.waived).length;
+            const waivedTotalDaysCount = processedDays.filter(d => d.waived).length;
+            const isMultiCycleSpan = (isAllMonths || overrideRange !== null) && touchedCycleKeys.size > 1;
+            const effectiveLeaveAllowance = isMultiCycleSpan ? (allocatedLeavesLimit * touchedCycleKeys.size) : allocatedLeavesLimit;
+
+            return {
+                cycle: activeCycle,
+                days: processedDays,
+                cyclePayments,
+                driverPaidServices,
+                summary: {
+                    driverName: driver.name,
+                    dailyRent: driver.dailyRent,
+                    allocatedLeaves: effectiveLeaveAllowance,
+                    totalDays: processedDays.length,
+                    billableDaysCount,
+                    waivedTotalDaysCount,
+                    totalExpectedRent,
+                    cashPaidAmount,
+                    serviceCreditAmount,
+                    totalPaidAmount,
+                    pendingDue,
+                    totalLeavesTaken: leaveDaysCount,
+                    waivedLeavesCount: totalWaivedLeavesActual,
+                    unwaivedLeavesCount: totalUnwaivedLeavesActual,
+                    unpaidDaysCount
+                }
+            };
+        }
+
+        // ================= ADMIN CONSOLE NAVIGATION & VIEWS =================
+        function switchAdminTab(tabName) {
+            state.activeAdminTab = tabName;
+            const tabs = ['reports', 'statement', 'drivers', 'separation', 'bulk', 'service', 'cloud'];
+
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tabBtn-${t}`);
+                const panel = document.getElementById(`adminTab-${t}`);
+                if (!btn || !panel) return;
+
+                if (t === tabName) {
+                    btn.className = "flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl font-bold text-xs bg-emerald-500 text-slate-950 transition-all shadow-lg";
+                    panel.classList.remove('hidden');
+                } else {
+                    btn.className = "flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl font-bold text-xs text-slate-400 hover:bg-slate-900 hover:text-slate-200 transition-all";
+                    panel.classList.add('hidden');
+                }
+            });
+
+            if (tabName === 'reports') updateAdminReportView();
+            if (tabName === 'statement') renderStatementReportView();
+            if (tabName === 'drivers') renderAdminDriversDirectory();
+            if (tabName === 'separation') renderSeparationTab();
+            if (tabName === 'bulk') initBulkAndAdvanceTab();
+            if (tabName === 'service') initServiceTab();
+            if (tabName === 'cloud') initCloudSyncTab();
+        }
+
+        function populateAdminReportControls() {
+            const driverSelect = document.getElementById('adminReportDriverSelect');
+            driverSelect.innerHTML = '';
+            Object.values(state.drivers).forEach(d => {
+                const opt = document.createElement('option');
+                opt.value = d.id;
+                opt.textContent = `${d.name} ${d.vehicleNumber ? '— ' + d.vehicleNumber : ''}`;
+                driverSelect.appendChild(opt);
+            });
+
+            if (state.drivers[state.selectedDriverId]) {
+                driverSelect.value = state.selectedDriverId;
+            } else if (Object.keys(state.drivers).length > 0) {
+                state.selectedDriverId = Object.keys(state.drivers)[0];
+                driverSelect.value = state.selectedDriverId;
+            }
+
+            populateAdminCycleDropdown();
+            document.getElementById('adminPaymentDate').value = new Date().toISOString().split('T')[0];
+        }
+
+        function populateAdminCycleDropdown() {
+            const driver = state.drivers[state.selectedDriverId];
+            if (!driver) return;
+
+            const cycleSelect = document.getElementById('adminReportCycleSelect');
+            const prevVal = cycleSelect.value;
+            const cycles = getDriverCycles(driver);
+
+            cycleSelect.innerHTML = '';
+            cycles.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = String(c.index);
+                opt.textContent = `Cycle ${c.index + 1}: ${c.label}`;
+                cycleSelect.appendChild(opt);
+            });
+
+            const allOpt = document.createElement('option');
+            allOpt.value = 'ALL';
+            allOpt.textContent = `📊 All Months Until Now (Cumulative)`;
+            cycleSelect.appendChild(allOpt);
+
+            if (prevVal === 'ALL') {
+                cycleSelect.value = 'ALL';
+                state.selectedCycleIndex = 'ALL';
+            } else {
+                const numPrev = parseInt(prevVal, 10);
+                const validIdx = (!isNaN(numPrev) && numPrev < cycles.length) ? numPrev : (cycles.length - 1);
+                cycleSelect.value = String(validIdx);
+                state.selectedCycleIndex = validIdx;
+            }
+        }
+
+        function updateAdminReportView() {
+            const newDriverId = document.getElementById('adminReportDriverSelect').value;
+            const rawCycleVal = document.getElementById('adminReportCycleSelect').value;
+
+            if (newDriverId !== state.selectedDriverId) {
+                state.selectedDriverId = newDriverId;
+                state.customRange = null;
+                populateAdminCycleDropdown();
+            } else if (rawCycleVal !== 'CUSTOM') {
+                state.customRange = null;
+                state.selectedCycleIndex = (rawCycleVal === 'ALL') ? 'ALL' : (parseInt(rawCycleVal, 10) || 0);
+            }
+
+            const ledgerData = calculateCycleLedger(state.selectedDriverId, state.selectedCycleIndex, state.customRange);
+            if (!ledgerData) return;
+
+            const simStart = document.getElementById('simStartDate');
+            const simEnd = document.getElementById('simEndDate');
+            const rangeTag = document.getElementById('activeRangeTag');
+            if (simStart) simStart.value = ledgerData.cycle.startStr;
+            if (simEnd) simEnd.value = ledgerData.cycle.endStr;
+            if (rangeTag) {
+                rangeTag.textContent = state.customRange
+                    ? (state.customRange.shortTag || 'Custom Range')
+                    : (state.selectedCycleIndex === 'ALL' ? 'Start → Today' : `Cycle ${Number(state.selectedCycleIndex) + 1}`);
+            }
+
+            const driver = state.drivers[state.selectedDriverId];
+            document.getElementById('adminSummaryDriverName').textContent = driver.name;
+            document.getElementById('adminSummaryVehiclePlate').textContent = `🚕 ${driver.vehicleNumber || 'Unassigned Vehicle'}`;
+            document.getElementById('adminSummaryJoinDateBadge').textContent = `Joined: ${driver.joinDate}`;
+            document.getElementById('adminSummaryDailyRent').textContent = `₹${driver.dailyRent.toLocaleString()}`;
+            document.getElementById('adminSummaryAdvanceDeposit').textContent = `₹${(driver.advanceDeposit || 0).toLocaleString()}`;
+
+            document.getElementById('adminStatTotalDays').textContent = ledgerData.summary.totalDays;
+            document.getElementById('adminStatWaivedLeaves').textContent = `${ledgerData.summary.waivedLeavesCount} / ${ledgerData.summary.allocatedLeaves} Days`;
+            document.getElementById('adminStatUnwaivedLeaves').textContent = `${ledgerData.summary.unwaivedLeavesCount} Days`;
+            document.getElementById('adminStatExpectedRent').textContent = `₹${ledgerData.summary.totalExpectedRent.toLocaleString()}`;
+            document.getElementById('adminStatTotalPaid').textContent = `₹${ledgerData.summary.totalPaidAmount.toLocaleString()}`;
+
+            const balanceText = document.getElementById('adminStatBalance');
+            const balanceLabel = document.getElementById('adminBalanceLabel');
+            const balanceContainer = document.getElementById('adminBalanceContainer');
+
+            if (ledgerData.summary.pendingDue > 0) {
+                balanceText.textContent = `₹${ledgerData.summary.pendingDue.toLocaleString()}`;
+                balanceText.className = "text-base font-black text-rose-400";
+                balanceLabel.textContent = "Outstanding Balance Due:";
+                balanceContainer.className = "flex justify-between items-center p-3 rounded-xl bg-rose-950/30 border border-rose-900/30";
+            } else {
+                balanceText.textContent = `₹${Math.abs(ledgerData.summary.pendingDue).toLocaleString()}`;
+                balanceText.className = "text-base font-black text-emerald-400";
+                balanceLabel.textContent = ledgerData.summary.pendingDue === 0 ? "Settled Balance:" : "Excess Advance Credit:";
+                balanceContainer.className = "flex justify-between items-center p-3 rounded-xl bg-emerald-950/30 border border-emerald-900/30";
+            }
+
+            const sevContainer = document.getElementById('adminSeverityBadgeContainer');
+            if (ledgerData.summary.unpaidDaysCount >= 5) {
+                sevContainer.innerHTML = `<span class="bg-rose-500/20 border border-rose-500/40 text-rose-300 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase">🚨 High Risk: ${ledgerData.summary.unpaidDaysCount} Days Due</span>`;
+            } else if (ledgerData.summary.unpaidDaysCount >= 3) {
+                sevContainer.innerHTML = `<span class="bg-amber-500/20 border border-amber-500/40 text-amber-300 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase">⚠️ Alert: ${ledgerData.summary.unpaidDaysCount} Days Due</span>`;
+            } else {
+                sevContainer.innerHTML = `<span class="bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase">✅ Healthy</span>`;
+            }
+
+            renderAdminCalendar(ledgerData);
+        }
+
+        function renderAdminCalendar(ledgerData) {
+            const titlePrefix = (ledgerData.cycle.index === 'ALL' || ledgerData.cycle.index === 'CUSTOM') ? '' : `Cycle ${ledgerData.cycle.index + 1}: `;
+            document.getElementById('adminCalendarTitle').textContent = `${titlePrefix}${ledgerData.cycle.label}`;
+            const container = document.getElementById('adminCalendarDays');
+            container.innerHTML = '';
+
+            const firstDateObj = new Date(ledgerData.cycle.startStr + 'T00:00:00');
+            const firstDayOfWeek = firstDateObj.getDay();
+
+            for (let i = 0; i < firstDayOfWeek; i++) {
+                const spacer = document.createElement('div');
+                spacer.className = "bg-slate-950/20 border border-transparent rounded-lg p-2 min-h-[58px]";
+                container.appendChild(spacer);
+            }
+
+            ledgerData.days.forEach(day => {
+                const dayBtn = document.createElement('button');
+                dayBtn.type = 'button';
+                dayBtn.onclick = () => openAdminDayModal(day.dayNum);
+
+                let bgClass = "bg-rose-950/25 border-rose-900/40 text-rose-400 hover:bg-rose-900/40";
+                let statusLabel = `DUE ₹${day.expectedRent}`;
+
+                if (day.paymentStatus === 'waived') {
+                    bgClass = "bg-blue-950/40 border-blue-900/40 text-blue-300 hover:bg-blue-900/50";
+                    statusLabel = day.rawStatus.toUpperCase();
+                } else if (day.paymentStatus === 'paid') {
+                    bgClass = "bg-emerald-500 border-emerald-600 text-slate-950 hover:bg-emerald-400";
+                    statusLabel = `PAID ₹${day.allocatedAmount}`;
+                } else if (day.paymentStatus === 'partial') {
+                    bgClass = "bg-amber-400 border-amber-500 text-slate-950 hover:bg-amber-300";
+                    statusLabel = `PART ₹${day.allocatedAmount}`;
+                }
+
+                const calDateNum = day.dateStr.slice(8);
+                dayBtn.className = `${bgClass} border rounded-xl p-2 min-h-[64px] flex flex-col justify-between items-start text-left transition duration-150 transform hover:scale-[1.03] shadow-md cursor-pointer`;
+                dayBtn.innerHTML = `
+                    <span class="text-xs font-black block">${day.dayNum} (${calDateNum})</span>
+                    <span class="text-[8px] leading-tight font-black uppercase mt-1 opacity-90">${statusLabel}</span>
+                `;
+                container.appendChild(dayBtn);
+            });
+        }
+
+        // ================= PRINTABLE STATEMENTS & LEDGER REPORT =================
+        function syncStatementSelectors() {
+            const stmtDriverSel = document.getElementById('statementDriverSelect');
+            const stmtCycleSel = document.getElementById('statementCycleSelect');
+            if (!stmtDriverSel || !stmtCycleSel) return;
+
+            stmtDriverSel.innerHTML = '';
+            Object.values(state.drivers).forEach(d => {
+                const opt = document.createElement('option');
+                opt.value = d.id;
+                opt.textContent = `${d.name} ${d.vehicleNumber ? '— ' + d.vehicleNumber : ''}`;
+                stmtDriverSel.appendChild(opt);
+            });
+            stmtDriverSel.value = state.selectedDriverId;
+
+            const driver = state.drivers[state.selectedDriverId];
+            if (!driver) return;
+            const cycles = getDriverCycles(driver);
+
+            stmtCycleSel.innerHTML = '';
+            cycles.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = String(c.index);
+                opt.textContent = `Cycle ${c.index + 1}: ${c.label}`;
+                stmtCycleSel.appendChild(opt);
+            });
+            const allOpt = document.createElement('option');
+            allOpt.value = 'ALL';
+            allOpt.textContent = `📊 All Months Until Now (Start → Today)`;
+            stmtCycleSel.appendChild(allOpt);
+
+            if (state.customRange) {
+                const customOpt = document.createElement('option');
+                customOpt.value = 'CUSTOM';
+                customOpt.textContent = `⏱️ ${state.customRange.label}`;
+                stmtCycleSel.appendChild(customOpt);
+                stmtCycleSel.value = 'CUSTOM';
+            } else {
+                stmtCycleSel.value = String(state.selectedCycleIndex);
+            }
+        }
+
+        function handleStatementScopeChange() {
+            const stmtDriverSel = document.getElementById('statementDriverSelect');
+            const stmtCycleSel = document.getElementById('statementCycleSelect');
+            const newDriverId = stmtDriverSel.value;
+
+            if (newDriverId !== state.selectedDriverId) {
+                state.selectedDriverId = newDriverId;
+                state.customRange = null;
+                document.getElementById('adminReportDriverSelect').value = newDriverId;
+                populateAdminCycleDropdown();
+                syncStatementSelectors();
+            } else {
+                const val = stmtCycleSel.value;
+                if (val !== 'CUSTOM') {
+                    state.customRange = null;
+                    state.selectedCycleIndex = (val === 'ALL') ? 'ALL' : (parseInt(val, 10) || 0);
+                    document.getElementById('adminReportCycleSelect').value = String(state.selectedCycleIndex);
+                }
+            }
+            renderStatementReportView();
+        }
+
+        function applyQuickRangePreset(presetType, fromStatementTab = false) {
+            const driver = state.drivers[state.selectedDriverId];
+            if (!driver) return;
+
+            const today = new Date();
+            const fmtISO = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+            const fmtNice = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+            const todayStr = fmtISO(today);
+            const cycles = getDriverCycles(driver);
+            const currentCycle = cycles[cycles.length - 1];
+
+            if (presetType === 'today') {
+                state.customRange = null;
+                state.selectedCycleIndex = 'ALL';
+            } else if (presetType === 'this_cycle') {
+                state.customRange = null;
+                state.selectedCycleIndex = currentCycle.index;
+            } else if (presetType === 'this_month') {
+                const monthStart = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;
+                const startStr = monthStart < driver.joinDate ? driver.joinDate : monthStart;
+                state.customRange = {
+                    startStr,
+                    endStr: todayStr >= startStr ? todayStr : startStr,
+                    shortTag: 'This Month',
+                    label: `This Calendar Month (${fmtNice(startStr)} → ${fmtNice(todayStr >= startStr ? todayStr : startStr)})`
+                };
+            } else if (presetType === 'cycle_to_today') {
+                const endStr = todayStr >= currentCycle.startStr ? todayStr : currentCycle.endStr;
+                state.customRange = {
+                    startStr: currentCycle.startStr,
+                    endStr,
+                    shortTag: 'Cycle → Today',
+                    label: `Current Cycle to Today (${fmtNice(currentCycle.startStr)} → ${fmtNice(endStr)})`
+                };
+            }
+
+            syncCycleDropdownWithCustomState();
+            if (fromStatementTab) {
+                renderStatementReportView();
+            } else {
+                updateAdminReportView();
+            }
+            showToast("Simulated balance for selected period!");
+        }
+
+        function applyCustomDateRange() {
+            const startStr = document.getElementById('simStartDate').value;
+            const endStr = document.getElementById('simEndDate').value;
+            if (!startStr || !endStr || endStr < startStr) {
+                showToast("Please pick a valid From and To date.", false);
+                return;
+            }
+            const fmtNice = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+            state.customRange = {
+                startStr,
+                endStr,
+                shortTag: 'Custom Dates',
+                label: `Custom Range (${fmtNice(startStr)} → ${fmtNice(endStr)})`
+            };
+            syncCycleDropdownWithCustomState();
+            updateAdminReportView();
+            showToast(`Simulated ${startStr} → ${endStr}!`);
+        }
+
+        function syncCycleDropdownWithCustomState() {
+            const cycleSelect = document.getElementById('adminReportCycleSelect');
+            if (!cycleSelect) return;
+            const existingCustom = cycleSelect.querySelector('option[value="CUSTOM"]');
+            if (existingCustom) existingCustom.remove();
+
+            if (state.customRange) {
+                const opt = document.createElement('option');
+                opt.value = 'CUSTOM';
+                opt.textContent = `⏱️ ${state.customRange.label}`;
+                cycleSelect.appendChild(opt);
+                cycleSelect.value = 'CUSTOM';
+            } else {
+                cycleSelect.value = String(state.selectedCycleIndex);
+            }
+        }
+
+        function renderStatementReportView() {
+            syncStatementSelectors();
+            const driver = state.drivers[state.selectedDriverId];
+            if (!driver) return;
+
+            const ledgerData = calculateCycleLedger(state.selectedDriverId, state.selectedCycleIndex, state.customRange);
+            if (!ledgerData) return;
+
+            const includeAdvance = document.getElementById('reportIncludeAdvanceCheckbox').checked;
+            const advanceAmt = Number(driver.advanceDeposit || 0);
+
+            document.getElementById('reportInvoiceDriverName').textContent = driver.name;
+            document.getElementById('reportInvoiceVehicle').textContent = driver.vehicleNumber || 'Unassigned';
+            document.getElementById('reportInvoiceJoinDate').textContent = driver.joinDate;
+            document.getElementById('reportInvoicePeriod').textContent = ledgerData.cycle.label;
+            document.getElementById('reportInvoiceDaysCount').textContent = `${ledgerData.summary.totalDays} Total / ${ledgerData.summary.billableDaysCount} Billable`;
+            document.getElementById('reportInvoiceWaivedCount').textContent = `${ledgerData.summary.waivedTotalDaysCount} Days (₹${(ledgerData.summary.waivedTotalDaysCount * driver.dailyRent).toLocaleString()} waived)`;
+            document.getElementById('reportInvoiceAdvance').textContent = `₹${advanceAmt.toLocaleString()}`;
+            document.getElementById('reportInvoiceExpectedTotal').textContent = `₹${ledgerData.summary.totalExpectedRent.toLocaleString()}`;
+            document.getElementById('reportInvoiceCashTotal').textContent = `₹${ledgerData.summary.cashPaidAmount.toLocaleString()}`;
+            document.getElementById('reportInvoiceServiceCredit').textContent = `₹${ledgerData.summary.serviceCreditAmount.toLocaleString()}`;
+            document.getElementById('reportInvoicePaidTotal').textContent = `₹${ledgerData.summary.totalPaidAmount.toLocaleString()}`;
+
+            const balanceVal = document.getElementById('reportInvoiceBalance');
+            const balanceLbl = document.getElementById('reportInvoiceBalanceLabel');
+
+            let finalNetBalance = ledgerData.summary.pendingDue;
+            if (includeAdvance) {
+                finalNetBalance = ledgerData.summary.pendingDue - advanceAmt;
+            }
+
+            if (finalNetBalance > 0) {
+                balanceVal.textContent = `₹${finalNetBalance.toLocaleString()}`;
+                balanceVal.className = "font-black text-rose-400";
+                balanceLbl.textContent = includeAdvance ? "Net Payable (After Advance):" : "Net Rent Due (Excl. Advance):";
+            } else {
+                balanceVal.textContent = `₹${Math.abs(finalNetBalance).toLocaleString()} ${includeAdvance ? '(Refundable)' : '(Credit)'}`;
+                balanceVal.className = "font-black text-emerald-400";
+                balanceLbl.textContent = includeAdvance ? "Net Refund to Driver:" : "Excess Credit Surplus:";
+            }
+
+            const tableBody = document.getElementById('reportInvoicePaymentsBody');
+            const emptyState = document.getElementById('reportInvoicePaymentsEmpty');
+            tableBody.innerHTML = '';
+
+            document.getElementById('receiptCountText').textContent = `${ledgerData.cyclePayments.length} receipts registered`;
+
+            if (ledgerData.cyclePayments.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                ledgerData.cyclePayments.forEach(p => {
+                    const sourceBadge = p.enteredBy === 'driver'
+                        ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-bold">Driver Logged</span>`
+                        : `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-bold">Admin Verified</span>`;
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-900/60 transition border-b border-slate-900";
+                    tr.innerHTML = `
+                        <td class="py-3 px-4 font-bold text-slate-200">${p.date}</td>
+                        <td class="py-3 px-4 font-mono text-slate-400">${p.id} ${sourceBadge}</td>
+                        <td class="py-3 px-4 text-right font-black text-emerald-400">₹${Number(p.amount).toLocaleString()}</td>
+                        <td class="py-3 px-4 text-center print:hidden">
+                            <button type="button" onclick="handleDeletePayment('${p.id}')" class="bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 px-2.5 py-1 rounded-lg text-[10px] font-bold transition">
+                                Void Receipt
+                            </button>
+                        </td>
+                    `;
+                    tableBody.appendChild(tr);
+                });
+            }
+
+            const scheduleBody = document.getElementById('reportDailyScheduleBody');
+            scheduleBody.innerHTML = '';
+
+            ledgerData.days.forEach(day => {
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-slate-900 hover:bg-slate-900/40";
+
+                let classLabel = "🚗 Working Day";
+                if (day.rawStatus === 'leave') {
+                    classLabel = day.waived ? "✈️ Leave (Allowed / Waived)" : "✈️ Leave (Extra / Charged)";
+                } else if (day.rawStatus === 'service') {
+                    classLabel = day.waived ? "🔧 Service (Rent Waived)" : "🔧 Service (Charged)";
+                } else if (day.rawStatus === 'breakdown') {
+                    classLabel = day.waived ? "🛠️ Breakdown (Rent Waived)" : "🛠️ Breakdown (Charged)";
+                } else if (day.rawStatus === 'medical') {
+                    classLabel = day.waived ? "🏥 Medical (Rent Waived)" : "🏥 Medical (Charged)";
+                }
+
+                let badgeHtml = `<span class="text-rose-400 font-bold">UNPAID</span>`;
+                if (day.paymentStatus === 'waived') {
+                    badgeHtml = `<span class="text-blue-400 font-bold">WAIVED</span>`;
+                } else if (day.paymentStatus === 'paid') {
+                    badgeHtml = `<span class="text-emerald-400 font-bold">PAID</span>`;
+                } else if (day.paymentStatus === 'partial') {
+                    badgeHtml = `<span class="text-amber-400 font-bold">PARTIAL</span>`;
+                }
+
+                tr.innerHTML = `
+                    <td class="py-2 px-3 font-bold text-slate-400">Day ${day.dayNum}</td>
+                    <td class="py-2 px-3 font-mono text-slate-200">${day.dateStr}</td>
+                    <td class="py-2 px-3 text-slate-300">${classLabel}</td>
+                    <td class="py-2 px-3 text-right font-bold text-slate-200">₹${day.expectedRent.toLocaleString()}</td>
+                    <td class="py-2 px-3 text-right font-bold text-emerald-400">₹${day.allocatedAmount.toLocaleString()}</td>
+                    <td class="py-2 px-3 text-center text-[10px]">${badgeHtml}</td>
+                `;
+                scheduleBody.appendChild(tr);
+            });
+        }
+
+        function downloadStatementPdf() {
+            const driver = state.drivers[state.selectedDriverId];
+            if (!driver) return;
+            const ledgerData = calculateCycleLedger(state.selectedDriverId, state.selectedCycleIndex, state.customRange);
+            if (!ledgerData) return;
+
+            if (!window.jspdf || !window.jspdf.jsPDF) {
+                showToast("PDF engine still loading—please try again in 2 seconds.", false);
+                return;
+            }
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                const includeAdvance = document.getElementById('reportIncludeAdvanceCheckbox').checked;
+                const advanceAmt = Number(driver.advanceDeposit || 0);
+                const finalNetBalance = includeAdvance ? (ledgerData.summary.pendingDue - advanceAmt) : ledgerData.summary.pendingDue;
+
+                // Header Banner
+                doc.setFillColor(6, 78, 59);
+                doc.rect(0, 0, 210, 28, 'F');
+                doc.setTextColor(255, 255, 255);
+                doc.setFontSize(16);
+                doc.setFont('helvetica', 'bold');
+                doc.text('FLEETTRACK — DRIVER RENT & LEDGER STATEMENT', 14, 13);
+                doc.setFontSize(9.5);
+                doc.setFont('helvetica', 'normal');
+                doc.text(`Driver: ${driver.name}   |   Vehicle: ${driver.vehicleNumber || 'N/A'}   |   Joined: ${driver.joinDate}`, 14, 21);
+
+                // Period Info
+                doc.setTextColor(15, 23, 42);
+                doc.setFontSize(10);
+                doc.setFont('helvetica', 'bold');
+                const cleanPeriodLabel = ledgerData.cycle.label.replace(/→/g, 'to');
+                doc.text(`Statement Period: ${cleanPeriodLabel}`, 14, 36);
+
+                // Executive Summary Table
+                const summaryRows = [
+                    ['Daily Base Rent Rate', `Rs. ${driver.dailyRent.toLocaleString()}`],
+                    ['Total Calendar Days / Billable Working Days', `${ledgerData.summary.totalDays} Days / ${ledgerData.summary.billableDaysCount} Billable Days`],
+                    ['Waived Days (Leaves / Service / Breakdown)', `${ledgerData.summary.waivedTotalDaysCount} Days (Rs. ${(ledgerData.summary.waivedTotalDaysCount * driver.dailyRent).toLocaleString()} waived)`],
+                    ['Total Expected Net Rent', `Rs. ${ledgerData.summary.totalExpectedRent.toLocaleString()}`],
+                    ['Cash / GPay Rent Payments Received', `Rs. ${ledgerData.summary.cashPaidAmount.toLocaleString()}`],
+                    ['Driver Service Expense Credits (+)', `Rs. ${ledgerData.summary.serviceCreditAmount.toLocaleString()}`],
+                    ['Total Credits Applied', `Rs. ${ledgerData.summary.totalPaidAmount.toLocaleString()}`],
+                    ['Security Advance Deposit Held', `Rs. ${advanceAmt.toLocaleString()}`],
+                    [
+                        finalNetBalance > 0
+                            ? (includeAdvance ? 'NET PAYABLE DUE (AFTER ADVANCE OFFSET)' : 'NET RENT BALANCE DUE (EXCL. ADVANCE)')
+                            : 'NET CREDIT / REFUNDABLE SURPLUS',
+                        `Rs. ${Math.abs(finalNetBalance).toLocaleString()}`
+                    ]
+                ];
+
+                doc.autoTable({
+                    startY: 40,
+                    head: [['Account Summary Metric', 'Amount / Details']],
+                    body: summaryRows,
+                    theme: 'grid',
+                    headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontSize: 9 },
+                    bodyStyles: { fontSize: 9, textColor: [30, 41, 59] },
+                    columnStyles: { 1: { halign: 'right', fontStyle: 'bold' } },
+                    didParseCell: function(data) {
+                        if (data.row.index === summaryRows.length - 1) {
+                            data.cell.styles.fillColor = finalNetBalance > 0 ? [254, 226, 226] : [209, 250, 229];
+                            data.cell.styles.textColor = finalNetBalance > 0 ? [185, 28, 28] : [4, 120, 87];
+                            data.cell.styles.fontStyle = 'bold';
+                        }
+                    }
+                });
+
+                // Day-by-Day Audit Schedule
+                const nextY = doc.lastAutoTable.finalY + 8;
+                doc.setFontSize(10);
+                doc.setFont('helvetica', 'bold');
+                doc.setTextColor(15, 23, 42);
+                doc.text('Day-by-Day Rent, Leave & Allocation Schedule', 14, nextY);
+
+                const scheduleRows = ledgerData.days.map(d => [
+                    `Day ${d.dayNum}`,
+                    d.dateStr,
+                    d.rawStatus.toUpperCase() + (d.waived ? ' (Waived)' : ''),
+                    `Rs. ${d.expectedRent.toLocaleString()}`,
+                    `Rs. ${d.allocatedAmount.toLocaleString()}`,
+                    d.paymentStatus.toUpperCase()
+                ]);
+
+                doc.autoTable({
+                    startY: nextY + 3,
+                    head: [['Day', 'Date', 'Classification', 'Expected', 'Allocated', 'Status']],
+                    body: scheduleRows,
+                    theme: 'striped',
+                    headStyles: { fillColor: [6, 78, 59], textColor: [255, 255, 255], fontSize: 8 },
+                    bodyStyles: { fontSize: 7.5, textColor: [30, 41, 59] },
+                    columnStyles: {
+                        3: { halign: 'right' },
+                        4: { halign: 'right' },
+                        5: { halign: 'center', fontStyle: 'bold' }
+                    }
+                });
+
+                // Driver Acknowledgment & Digital / OTP Signature Block
+                let signY = doc.lastAutoTable.finalY + 12;
+                if (signY > 245) {
+                    doc.addPage();
+                    signY = 20;
+                }
+
+                doc.setDrawColor(203, 213, 225);
+                doc.setFillColor(248, 250, 252);
+                doc.roundedRect(14, signY, 182, 42, 2, 2, 'FD');
+
+                doc.setFontSize(9.5);
+                doc.setFont('helvetica', 'bold');
+                doc.setTextColor(15, 23, 42);
+                doc.text('DRIVER LEDGER ACKNOWLEDGMENT & BALANCE CONFIRMATION', 18, signY + 7);
+
+                doc.setFontSize(8);
+                doc.setFont('helvetica', 'normal');
+                doc.setTextColor(51, 65, 85);
+                const netStatusText = finalNetBalance > 0
+                    ? `Net Payable Balance Due of Rs. ${finalNetBalance.toLocaleString()}`
+                    : `Net Credit Surplus of Rs. ${Math.abs(finalNetBalance).toLocaleString()}`;
+                const ackText = `I, ${driver.name}, confirm that I have reviewed the dates, waived days, and payments recorded above for vehicle ${driver.vehicleNumber || 'N/A'} during ${cleanPeriodLabel}, and acknowledge the ${netStatusText} as accurate.`;
+                const splitAck = doc.splitTextToSize(ackText, 174);
+                doc.text(splitAck, 18, signY + 13);
+
+                doc.setFontSize(8.5);
+                doc.setFont('helvetica', 'bold');
+                doc.setTextColor(15, 23, 42);
+                doc.text(`Driver Digital / OTP Signature: _______________________`, 18, signY + 34);
+                doc.text(`Date & Verified Mobile / Aadhaar Ref: _________________`, 114, signY + 34);
+
+                const safeFileName = `${driver.name.replace(/[^a-z0-9]/gi, '_')}_Statement_${ledgerData.cycle.startStr}_to_${ledgerData.cycle.endStr}.pdf`;
+                doc.save(safeFileName);
+                showToast(`Downloaded ${safeFileName}!`);
+            } catch (err) {
+                console.error("PDF generation failed:", err);
+                showToast("Could not generate PDF. Try Copy WhatsApp Summary.", false);
+            }
+        }
+
+        function copyStatementWhatsAppSummary() {
+            const driver = state.drivers[state.selectedDriverId];
+            if (!driver) return;
+            const ledgerData = calculateCycleLedger(state.selectedDriverId, state.selectedCycleIndex, state.customRange);
+            if (!ledgerData) return;
+
+            const includeAdvance = document.getElementById('reportIncludeAdvanceCheckbox').checked;
+            const advanceAmt = Number(driver.advanceDeposit || 0);
+            const finalNetBalance = includeAdvance ? (ledgerData.summary.pendingDue - advanceAmt) : ledgerData.summary.pendingDue;
+
+            const text = [
+                `*FLEETTRACK RENT STATEMENT*`,
+                `Driver: *${driver.name}* (${driver.vehicleNumber || 'N/A'})`,
+                `Period: ${ledgerData.cycle.label}`,
+                `Total Days: ${ledgerData.summary.totalDays} | Waived: ${ledgerData.summary.waivedTotalDaysCount} | Billable: ${ledgerData.summary.billableDaysCount}`,
+                `Expected Rent: ₹${ledgerData.summary.totalExpectedRent.toLocaleString()}`,
+                `Total Paid: ₹${ledgerData.summary.totalPaidAmount.toLocaleString()}`,
+                `Advance Held: ₹${advanceAmt.toLocaleString()}`,
+                finalNetBalance > 0
+                    ? `*Net Balance Due: ₹${finalNetBalance.toLocaleString()}*`
+                    : `*Net Surplus / Credit: ₹${Math.abs(finalNetBalance).toLocaleString()}*`
+            ].join('\n');
+
+            const tempArea = document.createElement('textarea');
+            tempArea.value = text;
+            document.body.appendChild(tempArea);
+            tempArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempArea);
+            showToast("WhatsApp statement summary copied!");
+        }
+
+        async function handleDeletePayment(paymentId) {
+            const decision = await showCustomConfirm("Void Receipt", "Remove this payment deposit?");
+            if (decision) {
+                state.payments = state.payments.filter(p => p.id !== paymentId);
+                saveDatabase();
+                showToast("Receipt voided.");
+                renderStatementReportView();
+            }
+        }
+
+        // ================= MANAGE FLEET & CONTRACTS =================
+        function renderAdminDriversDirectory() {
+            const tbody = document.getElementById('adminDriversTableBody');
+            tbody.innerHTML = '';
+
+            Object.values(state.drivers).forEach(d => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-900/30 transition border-b border-slate-850";
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4">
+                        <div class="font-extrabold text-slate-100 text-sm">${d.name}</div>
+                        <div class="text-[11px] font-mono font-bold text-indigo-300 mt-0.5">🚕 ${d.vehicleNumber || 'No Vehicle Assigned'}</div>
+                        <span class="text-[9px] bg-slate-950 border border-slate-800 text-slate-400 px-2 py-0.5 rounded font-mono mt-1 inline-block">ID: ${d.id}</span>
+                    </td>
+                    <td class="py-3.5 px-4 text-right font-black text-slate-200">₹${d.dailyRent.toLocaleString()}</td>
+                    <td class="py-3.5 px-4 text-center font-bold text-amber-400">${d.joinDate}</td>
+                    <td class="py-3.5 px-4 text-center font-bold text-emerald-400">₹${(d.advanceDeposit || 0).toLocaleString()}</td>
+                    <td class="py-3.5 px-4 text-center font-mono text-slate-300">${d.pin}</td>
+                    <td class="py-3.5 px-4 text-center">
+                        <div class="flex items-center justify-center space-x-1.5">
+                            <button type="button" onclick="openEditDriverModal('${d.id}')" class="bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 border border-emerald-500/30 px-2.5 py-1.5 rounded-lg text-[10px] font-extrabold transition">
+                                ✏️ Edit
+                            </button>
+                            <button type="button" onclick="handleEditDriverPin('${d.id}')" class="bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-700 px-2.5 py-1.5 rounded-lg text-[10px] font-bold transition">
+                                PIN
+                            </button>
+                            <button type="button" onclick="handleDeleteDriver('${d.id}')" class="bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 border border-rose-500/30 px-2.5 py-1.5 rounded-lg text-[10px] font-extrabold transition">
+                                Revoke
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function openEditDriverModal(driverId) {
+            const driver = state.drivers[driverId];
+            if (!driver) return;
+
+            document.getElementById('editDriverId').value = driver.id;
+            document.getElementById('editDriverSubtitle').textContent = `Editing profile ID: ${driver.id}`;
+            document.getElementById('editDriverName').value = driver.name;
+            document.getElementById('editDriverVehicle').value = driver.vehicleNumber || '';
+            document.getElementById('editDriverRent').value = driver.dailyRent;
+            document.getElementById('editDriverAdvance').value = driver.advanceDeposit || 0;
+            document.getElementById('editDriverJoinDate').value = driver.joinDate;
+            document.getElementById('editDriverLeaves').value = driver.allocatedLeaves;
+            document.getElementById('editDriverPin').value = driver.pin;
+
+            const modal = document.getElementById('editDriverModal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modal.querySelector('.transform').classList.remove('scale-95');
+            }, 10);
+        }
+
+        function closeEditDriverModal() {
+            const modal = document.getElementById('editDriverModal');
+            modal.classList.add('opacity-0');
+            modal.querySelector('.transform').classList.add('scale-95');
+            setTimeout(() => { modal.classList.add('hidden'); }, 300);
+        }
+
+        function saveEditedDriver(event) {
+            event.preventDefault();
+            const driverId = document.getElementById('editDriverId').value;
+            const driver = state.drivers[driverId];
+            if (!driver) return;
+
+            driver.name = document.getElementById('editDriverName').value.trim();
+            driver.vehicleNumber = document.getElementById('editDriverVehicle').value.trim();
+            driver.dailyRent = parseInt(document.getElementById('editDriverRent').value, 10) || 0;
+            driver.advanceDeposit = parseInt(document.getElementById('editDriverAdvance').value, 10) || 0;
+            driver.joinDate = document.getElementById('editDriverJoinDate').value;
+            driver.allocatedLeaves = parseInt(document.getElementById('editDriverLeaves').value, 10) || 0;
+            driver.pin = document.getElementById('editDriverPin').value.trim();
+
+            saveDatabase();
+            closeEditDriverModal();
+            renderAdminDriversDirectory();
+            populateAdminReportControls();
+            populateLoginDriverSelect();
+            showToast(`Updated details for ${driver.name}!`);
+        }
+
+        function handleEditDriverPin(driverId) {
+            const driver = state.drivers[driverId];
+            if (!driver) return;
+            const currentPin = driver.pin;
+            const nextPin = (parseInt(currentPin, 10) + 1111) % 10000;
+            driver.pin = String(nextPin).padStart(4, '0');
+            saveDatabase();
+            renderAdminDriversDirectory();
+            showToast(`Rotated ${driver.name}'s PIN to ${driver.pin}`);
+        }
+
+        async function handleDeleteDriver(driverId) {
+            const decision = await showCustomConfirm("Revoke Agreement", "Remove this driver?");
+            if (decision) {
+                delete state.drivers[driverId];
+                saveDatabase();
+                showToast("Driver agreement revoked.");
+                renderAdminDriversDirectory();
+                populateAdminReportControls();
+            }
+        }
+
+        function handleCreateDriver(event) {
+            event.preventDefault();
+            const name = document.getElementById('newDriverName').value.trim();
+            const vehicleNumber = document.getElementById('newDriverVehicle').value.trim();
+            const dailyRent = parseInt(document.getElementById('newDriverRent').value);
+            const advanceDeposit = parseInt(document.getElementById('newDriverAdvance').value);
+            const joinDate = document.getElementById('newDriverJoinDate').value;
+            const allocatedLeaves = parseInt(document.getElementById('newDriverLeaves').value);
+            const pin = document.getElementById('newDriverPin').value;
+
+            const driverId = name.toLowerCase().replace(/[^a-z0-9]/g, '_');
+            state.drivers[driverId] = { id: driverId, name, vehicleNumber, dailyRent, advanceDeposit, joinDate, allocatedLeaves, pin };
+            state.selectedDriverId = driverId;
+            state.selectedCycleIndex = 0;
+            saveDatabase();
+
+            document.getElementById('newDriverName').value = '';
+            document.getElementById('newDriverVehicle').value = '';
+            document.getElementById('newDriverRent').value = '';
+            document.getElementById('newDriverAdvance').value = '';
+            document.getElementById('newDriverJoinDate').value = '';
+            document.getElementById('newDriverLeaves').value = '';
+            document.getElementById('newDriverPin').value = '';
+
+            showToast(`Driver & vehicle (${vehicleNumber}) onboarded for ${name}!`);
+            renderAdminDriversDirectory();
+            populateAdminReportControls();
+            populateLoginDriverSelect();
+        }
+
+        function handleAdminLogPayment(event) {
+            event.preventDefault();
+            const amountInput = document.getElementById('adminPaymentAmount');
+            const dateInput = document.getElementById('adminPaymentDate');
+            const amount = parseInt(amountInput.value);
+            const date = dateInput.value;
+
+            if (isNaN(amount) || amount <= 0) return;
+
+            state.payments.push({
+                id: 'pay_' + Date.now(),
+                driverId: state.selectedDriverId,
+                amount,
+                date,
+                enteredBy: 'admin',
+                timestamp: Date.now()
+            });
+
+            saveDatabase();
+            amountInput.value = '';
+            showToast(`Recorded receipt of ₹${amount.toLocaleString()}!`);
+            updateAdminReportView();
+        }
+
+        let modalActiveDay = null;
+        function openAdminDayModal(dayNum) {
+            const driver = state.drivers[state.selectedDriverId];
+            if (!driver) return;
+
+            modalActiveDay = dayNum;
+            const ledger = calculateCycleLedger(state.selectedDriverId, state.selectedCycleIndex, state.customRange);
+            const dayData = ledger.days.find(d => d.dayNum === dayNum);
+
+            document.getElementById('modalDateString').textContent = dayData.dateStr;
+            document.getElementById('modalDriverHeaderName').textContent = `Agreement: ${driver.name}`;
+            document.getElementById('modalBaseRentText').textContent = `₹${driver.dailyRent.toLocaleString()}`;
+            document.getElementById('modalAllocatedPaymentText').textContent = `₹${dayData.allocatedAmount.toLocaleString()}`;
+
+            const override = state.dayOverrides[`${state.selectedDriverId}_${dayData.dateStr}`] || { status: 'regular', waived: false };
+            document.getElementById('modalDayStatusSelect').value = override.status;
+            document.getElementById('modalWaiverCheckbox').checked = dayData.waived;
+
+            const modal = document.getElementById('dayDetailsModal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modal.querySelector('.transform').classList.remove('scale-95');
+            }, 10);
+        }
+
+        function handleModalStatusChange() {
+            const selectVal = document.getElementById('modalDayStatusSelect').value;
+            const checkbox = document.getElementById('modalWaiverCheckbox');
+            checkbox.checked = (selectVal !== 'regular');
+        }
+
+        function closeAdminDayModal() {
+            const modal = document.getElementById('dayDetailsModal');
+            modal.classList.add('opacity-0');
+            modal.querySelector('.transform').classList.add('scale-95');
+            setTimeout(() => { modal.classList.add('hidden'); }, 300);
+            modalActiveDay = null;
+        }
+
+        function saveAdminDayOverrides() {
+            if (!modalActiveDay) return;
+            const ledger = calculateCycleLedger(state.selectedDriverId, state.selectedCycleIndex, state.customRange);
+            const dayData = ledger.days.find(d => d.dayNum === modalActiveDay);
+
+            const status = document.getElementById('modalDayStatusSelect').value;
+            const waived = document.getElementById('modalWaiverCheckbox').checked;
+
+            state.dayOverrides[`${state.selectedDriverId}_${dayData.dateStr}`] = {
+                status,
+                waived,
+                adminApprovedWaiver: waived,
+                enteredBy: 'admin'
+            };
+            saveDatabase();
+            showToast("Day classification saved.");
+            closeAdminDayModal();
+            updateAdminReportView();
+        }
+
+        // ================= SEPARATION & NOTICE MANAGEMENT =================
+        function renderSeparationTab() {
+            const select = document.getElementById('noticeDriverSelect');
+            select.innerHTML = '';
+            Object.values(state.drivers).forEach(d => {
+                const opt = document.createElement('option');
+                opt.value = d.id;
+                opt.textContent = `${d.name} (Advance: ₹${(d.advanceDeposit || 0).toLocaleString()})`;
+                select.appendChild(opt);
+            });
+
+            document.getElementById('noticeFiledDate').value = new Date().toISOString().split('T')[0];
+
+            const tbody = document.getElementById('adminSeparationTableBody');
+            const empty = document.getElementById('adminSeparationEmpty');
+            tbody.innerHTML = '';
+
+            if (state.notices.length === 0) {
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            state.notices.forEach(n => {
+                const driver = state.drivers[n.driverId];
+                if (!driver) return;
+
+                const ledger = calculateCycleLedger(n.driverId, 'ALL');
+                const pendingDue = ledger ? Math.max(0, ledger.summary.pendingDue) : 0;
+                const advance = driver.advanceDeposit || 0;
+                const netRefund = advance - pendingDue;
+
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-slate-850 hover:bg-slate-900/40";
+                tr.innerHTML = `
+                    <td class="py-3 px-3 font-extrabold text-white">${driver.name}</td>
+                    <td class="py-3 px-3 text-center font-mono text-slate-300">${n.filedDate}</td>
+                    <td class="py-3 px-3 text-center font-mono text-amber-400 font-bold">${n.relievingDate}</td>
+                    <td class="py-3 px-3 text-center">
+                        <div class="text-[11px] font-bold ${netRefund >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+                            ${netRefund >= 0 ? `Refund Driver: ₹${netRefund.toLocaleString()}` : `Collect Due: ₹${Math.abs(netRefund).toLocaleString()}`}
+                        </div>
+                        <div class="text-[9px] text-slate-400">Adv: ₹${advance.toLocaleString()} | Due: ₹${pendingDue.toLocaleString()}</div>
+                    </td>
+                    <td class="py-3 px-3 text-center">
+                        <button type="button" onclick="handleDeleteNotice('${n.id}')" class="bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 border border-rose-500/30 px-2.5 py-1 rounded-lg text-[10px] font-bold">
+                            Cancel
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function handleFileNotice(event) {
+            event.preventDefault();
+            const driverId = document.getElementById('noticeDriverSelect').value;
+            const filedDate = document.getElementById('noticeFiledDate').value;
+            if (!driverId || !filedDate) return;
+
+            const dt = new Date(filedDate + 'T00:00:00');
+            dt.setMonth(dt.getMonth() + 1);
+            const relievingDate = dt.toISOString().split('T')[0];
+
+            state.notices = state.notices.filter(n => n.driverId !== driverId);
+            state.notices.push({
+                id: 'not_' + Date.now(),
+                driverId,
+                filedDate,
+                relievingDate,
+                timestamp: Date.now()
+            });
+
+            saveDatabase();
+            showToast(`Notice filed! Relieving date set to ${relievingDate}.`);
+            renderSeparationTab();
+        }
+
+        async function handleDeleteNotice(noticeId) {
+            const decision = await showCustomConfirm("Cancel Notice", "Remove this resignation notice?");
+            if (decision) {
+                state.notices = state.notices.filter(n => n.id !== noticeId);
+                saveDatabase();
+                showToast("Resignation notice cancelled.");
+                renderSeparationTab();
+            }
+        }
+
+        // ================= BULK UPLOAD & ADVANCE DEPOSIT =================
+        function initBulkAndAdvanceTab() {
+            const advSelect = document.getElementById('advanceDriverSelect');
+            const bulkSelect = document.getElementById('bulkDriverSelect');
+            advSelect.innerHTML = '';
+            bulkSelect.innerHTML = '';
+
+            Object.values(state.drivers).forEach(d => {
+                const opt1 = document.createElement('option');
+                opt1.value = d.id;
+                opt1.textContent = `${d.name} ${d.vehicleNumber ? '(' + d.vehicleNumber + ')' : ''}`;
+                advSelect.appendChild(opt1);
+
+                const opt2 = document.createElement('option');
+                opt2.value = d.id;
+                opt2.textContent = `${d.name} ${d.vehicleNumber ? '(' + d.vehicleNumber + ')' : ''}`;
+                bulkSelect.appendChild(opt2);
+            });
+
+            if (state.drivers[state.selectedDriverId]) {
+                advSelect.value = state.selectedDriverId;
+                bulkSelect.value = state.selectedDriverId;
+            }
+            syncAdvanceCurrentDisplay();
+        }
+
+        function syncAdvanceCurrentDisplay() {
+            const driverId = document.getElementById('advanceDriverSelect').value;
+            const driver = state.drivers[driverId];
+            document.getElementById('currentAdvanceDisplay').textContent = driver
+                ? `₹${(driver.advanceDeposit || 0).toLocaleString()}`
+                : '₹0';
+        }
+
+        function handleCaptureAdvance(event) {
+            event.preventDefault();
+            const driverId = document.getElementById('advanceDriverSelect').value;
+            const mode = document.getElementById('advanceActionMode').value;
+            const amount = parseFloat(document.getElementById('advanceInputAmount').value) || 0;
+            const driver = state.drivers[driverId];
+            if (!driver) return;
+
+            if (mode === 'add') {
+                driver.advanceDeposit = (driver.advanceDeposit || 0) + amount;
+            } else {
+                driver.advanceDeposit = amount;
+            }
+
+            saveDatabase();
+            document.getElementById('advanceInputAmount').value = '';
+            syncAdvanceCurrentDisplay();
+            showToast(`Updated ${driver.name}'s advance deposit to ₹${driver.advanceDeposit.toLocaleString()}!`);
+        }
+
+        function downloadSampleCsvTemplate() {
+            const driverId = document.getElementById('bulkDriverSelect').value;
+            const driver = state.drivers[driverId];
+            const startStr = (driver && driver.joinDate) ? driver.joinDate : new Date().toISOString().split('T')[0];
+            const dailyRent = (driver && driver.dailyRent) ? driver.dailyRent : 900;
+
+            const baseDate = new Date(startStr + 'T00:00:00');
+            const getOffsetDate = (days) => {
+                const d = new Date(baseDate);
+                d.setDate(d.getDate() + days);
+                return d.toISOString().split('T')[0];
+            };
+
+            const rows = [
+                "Date,Rent_Paid,Status,Service_Paid_By,Service_Cost",
+                `${getOffsetDate(0)},${dailyRent},No Leave,Owner,0`,
+                `${getOffsetDate(1)},${dailyRent},No Leave,Owner,0`,
+                `${getOffsetDate(2)},0,Leave,Owner,0`,
+                `${getOffsetDate(3)},0,Service,Driver,1200`,
+                `${getOffsetDate(4)},0,Breakdown,Owner,2500`
+            ];
+
+            const csvContent = rows.join("\n");
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            const safeName = driver ? driver.id : 'fleet';
+            link.setAttribute("download", `${safeName}_from_${startStr}_template.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast(`Downloaded CSV starting from ${startStr}!`);
+        }
+
+        function handleCsvFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('bulkPasteTextarea').value = e.target.result;
+                parseBulkPreview();
+            };
+            reader.readAsText(file);
+        }
+
+        function normalizeDateString(rawDate) {
+            const clean = rawDate.trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) return clean;
+            const dmyMatch = clean.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+            if (dmyMatch) {
+                const dd = dmyMatch[1].padStart(2, '0');
+                const mm = dmyMatch[2].padStart(2, '0');
+                const yyyy = dmyMatch[3];
+                return `${yyyy}-${mm}-${dd}`;
+            }
+            return null;
+        }
+
+        function parseBulkPreview() {
+            const rawText = document.getElementById('bulkPasteTextarea').value.trim();
+            const previewContainer = document.getElementById('bulkPreviewContainer');
+            const tbody = document.getElementById('bulkPreviewTableBody');
+            tbody.innerHTML = '';
+            parsedBulkRows = [];
+
+            if (!rawText) {
+                previewContainer.classList.add('hidden');
+                return;
+            }
+
+            const lines = rawText.split(/\r?\n/);
+            lines.forEach((line, idx) => {
+                if (!line.trim()) return;
+                const parts = line.includes('\t') ? line.split('\t') : line.split(',');
+                if (parts.length < 2) return;
+
+                if (idx === 0 && parts[0].toLowerCase().includes('date')) return;
+
+                const normDate = normalizeDateString(parts[0]);
+                if (!normDate) return;
+
+                const rawAmount = parseFloat((parts[1] || '0').replace(/[^0-9.-]/g, '')) || 0;
+                const rawLeaveCol = (parts[2] || 'No Leave').trim().toLowerCase();
+                const rawPaidByCol = (parts[3] || 'Owner').trim().toLowerCase();
+                const rawServiceCost = parseFloat((parts[4] || '0').replace(/[^0-9.-]/g, '')) || 0;
+
+                let mappedStatus = 'regular';
+                if (['yes', 'y', 'leave', 'l', 'absent', 'off'].includes(rawLeaveCol)) {
+                    mappedStatus = 'leave';
+                } else if (rawLeaveCol.includes('break')) {
+                    mappedStatus = 'breakdown';
+                } else if (rawLeaveCol.includes('serv')) {
+                    mappedStatus = 'service';
+                } else if (rawLeaveCol.includes('med')) {
+                    mappedStatus = 'medical';
+                }
+
+                let mappedPaidBy = rawPaidByCol.includes('driver') ? 'driver' : 'owner';
+
+                const rowIndex = parsedBulkRows.length;
+                parsedBulkRows.push({
+                    date: normDate,
+                    amount: rawAmount,
+                    status: mappedStatus,
+                    paidBy: mappedPaidBy,
+                    serviceCost: rawServiceCost
+                });
+
+                const isServiceOrBreakdown = (mappedStatus === 'service' || mappedStatus === 'breakdown');
+
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-slate-900 hover:bg-slate-900/40";
+                tr.innerHTML = `
+                    <td class="py-2 px-3 font-mono text-slate-200">${normDate}</td>
+                    <td class="py-2 px-3 text-right font-bold text-emerald-400">₹${rawAmount.toLocaleString()}</td>
+                    <td class="py-2 px-3 text-center">
+                        <select onchange="updateBulkRowField(${rowIndex}, 'status', this.value)" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-bold text-white outline-none focus:ring-1 focus:ring-emerald-500">
+                            <option value="regular" ${mappedStatus === 'regular' ? 'selected' : ''}>🚗 No Leave</option>
+                            <option value="leave" ${mappedStatus === 'leave' ? 'selected' : ''}>✈️ Leave</option>
+                            <option value="service" ${mappedStatus === 'service' ? 'selected' : ''}>🔧 Service</option>
+                            <option value="breakdown" ${mappedStatus === 'breakdown' ? 'selected' : ''}>🛠️ Breakdown</option>
+                            <option value="medical" ${mappedStatus === 'medical' ? 'selected' : ''}>🏥 Medical</option>
+                        </select>
+                    </td>
+                    <td class="py-2 px-3 text-center">
+                        <select id="bulkPaidBy_${rowIndex}" onchange="updateBulkRowField(${rowIndex}, 'paidBy', this.value)" ${!isServiceOrBreakdown ? 'disabled' : ''} class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-bold text-white outline-none disabled:opacity-30">
+                            <option value="owner" ${mappedPaidBy === 'owner' ? 'selected' : ''}>🏢 Owner</option>
+                            <option value="driver" ${mappedPaidBy === 'driver' ? 'selected' : ''}>🚗 Driver</option>
+                        </select>
+                    </td>
+                    <td class="py-2 px-3 text-right">
+                        <input id="bulkCost_${rowIndex}" type="number" value="${rawServiceCost}" min="0" onchange="updateBulkRowField(${rowIndex}, 'serviceCost', parseFloat(this.value)||0)" ${!isServiceOrBreakdown ? 'disabled' : ''} class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-bold text-right text-amber-300 outline-none disabled:opacity-30">
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('bulkParsedCount').textContent = parsedBulkRows.length;
+            previewContainer.classList.remove('hidden');
+        }
+
+        function updateBulkRowField(rowIndex, field, value) {
+            if (!parsedBulkRows[rowIndex]) return;
+            parsedBulkRows[rowIndex][field] = value;
+
+            if (field === 'status') {
+                const isServiceOrBreakdown = (value === 'service' || value === 'breakdown');
+                const paidByEl = document.getElementById(`bulkPaidBy_${rowIndex}`);
+                const costEl = document.getElementById(`bulkCost_${rowIndex}`);
+                if (paidByEl) paidByEl.disabled = !isServiceOrBreakdown;
+                if (costEl) costEl.disabled = !isServiceOrBreakdown;
+            }
+        }
+
+        function clearBulkImport() {
+            document.getElementById('bulkPasteTextarea').value = '';
+            document.getElementById('bulkCsvFileInput').value = '';
+            document.getElementById('bulkPreviewContainer').classList.add('hidden');
+            parsedBulkRows = [];
+        }
+
+        function commitBulkImport() {
+            if (parsedBulkRows.length === 0) {
+                showToast("No valid rows found to import.", false);
+                return;
+            }
+
+            const driverId = document.getElementById('bulkDriverSelect').value;
+            const importedDates = new Set(parsedBulkRows.map(r => r.date));
+
+            // Replace prior bulk records for the exact imported dates to avoid duplicate double-counting
+            state.payments = state.payments.filter(p => !(p.driverId === driverId && p.id.startsWith('bulk_') && importedDates.has(p.date)));
+            state.services = state.services.filter(s => !(s.driverId === driverId && s.id.startsWith('srv_bulk_') && importedDates.has(s.date)));
+
+            let paymentsAdded = 0;
+            let leavesMarked = 0;
+            let servicesAdded = 0;
+
+            parsedBulkRows.forEach((row, index) => {
+                if (row.amount > 0) {
+                    state.payments.push({
+                        id: `bulk_${Date.now()}_${index}`,
+                        driverId: driverId,
+                        amount: row.amount,
+                        date: row.date,
+                        enteredBy: 'admin',
+                        timestamp: Date.now()
+                    });
+                    paymentsAdded++;
+                }
+
+                const overrideKey = `${driverId}_${row.date}`;
+                if (row.status !== 'regular') {
+                    state.dayOverrides[overrideKey] = {
+                        status: row.status,
+                        waived: row.status !== 'leave',
+                        enteredBy: 'admin'
+                    };
+                    leavesMarked++;
+
+                    if (row.status === 'service' || row.status === 'breakdown') {
+                        state.services.push({
+                            id: `srv_bulk_${Date.now()}_${index}`,
+                            driverId: driverId,
+                            date: row.date,
+                            description: row.status === 'service' ? 'CSV Imported Vehicle Service' : 'CSV Imported Breakdown Repair',
+                            cost: row.serviceCost || 0,
+                            paidBy: row.paidBy || 'owner',
+                            enteredBy: 'admin',
+                            timestamp: Date.now()
+                        });
+                        servicesAdded++;
+                    }
+                } else {
+                    delete state.dayOverrides[overrideKey];
+                }
+            });
+
+            saveDatabase();
+            showToast(`Imported ${paymentsAdded} payments, ${leavesMarked} day statuses & ${servicesAdded} service records!`);
+            clearBulkImport();
+            state.selectedDriverId = driverId;
+            populateAdminReportControls();
+        }
+
+        // ================= SERVICE & MAINTENANCE TRACKER =================
+        function initServiceTab() {
+            const select = document.getElementById('serviceDriverSelect');
+            select.innerHTML = '';
+            Object.values(state.drivers).forEach(d => {
+                const opt = document.createElement('option');
+                opt.value = d.id;
+                opt.textContent = `${d.name} ${d.vehicleNumber ? '(' + d.vehicleNumber + ')' : ''}`;
+                select.appendChild(opt);
+            });
+            document.getElementById('serviceDateInput').value = new Date().toISOString().split('T')[0];
+            renderServiceTable();
+        }
+
+        function handleAdminLogService(event) {
+            event.preventDefault();
+            const driverId = document.getElementById('serviceDriverSelect').value;
+            const date = document.getElementById('serviceDateInput').value;
+            const description = document.getElementById('serviceDescInput').value.trim();
+            const cost = parseFloat(document.getElementById('serviceCostInput').value) || 0;
+            const paidBy = document.getElementById('servicePaidBySelect').value;
+            const waiveRent = document.getElementById('serviceWaiveRentCheckbox').checked;
+
+            state.services.push({
+                id: 'srv_' + Date.now(),
+                driverId,
+                date,
+                description,
+                cost,
+                paidBy,
+                enteredBy: 'admin',
+                timestamp: Date.now()
+            });
+
+            if (waiveRent) {
+                state.dayOverrides[`${driverId}_${date}`] = { status: 'service', waived: true, enteredBy: 'admin' };
+            }
+
+            saveDatabase();
+            document.getElementById('serviceDescInput').value = '';
+            document.getElementById('serviceCostInput').value = '';
+            showToast(`Service logged (${paidBy === 'driver' ? 'Credited to driver rent' : 'Logged as owner expense'})!`);
+            renderServiceTable();
+        }
+
+        function renderServiceTable() {
+            const tbody = document.getElementById('adminServiceTableBody');
+            const empty = document.getElementById('adminServiceEmpty');
+            tbody.innerHTML = '';
+
+            let ownerTotal = 0;
+            let driverTotal = 0;
+
+            state.services.forEach(s => {
+                if (s.paidBy === 'owner') ownerTotal += Number(s.cost);
+                else driverTotal += Number(s.cost);
+            });
+
+            document.getElementById('serviceOwnerTotalBadge').textContent = `Owner Paid: ₹${ownerTotal.toLocaleString()}`;
+            document.getElementById('serviceDriverTotalBadge').textContent = `Driver Paid: ₹${driverTotal.toLocaleString()}`;
+
+            if (state.services.length === 0) {
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            state.services.slice().reverse().forEach(s => {
+                const driver = state.drivers[s.driverId];
+                const driverName = driver ? driver.name : s.driverId;
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-900/40 transition border-b border-slate-850";
+                tr.innerHTML = `
+                    <td class="py-3 px-3 font-mono text-slate-300">${s.date}</td>
+                    <td class="py-3 px-3">
+                        <div class="font-bold text-white">${driverName}</div>
+                        <div class="text-[10px] font-mono text-indigo-300">${driver && driver.vehicleNumber ? driver.vehicleNumber : ''}</div>
+                    </td>
+                    <td class="py-3 px-3 text-slate-300">${s.description}</td>
+                    <td class="py-3 px-3 text-right font-black text-slate-100">₹${Number(s.cost).toLocaleString()}</td>
+                    <td class="py-3 px-3 text-center">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${s.paidBy === 'driver' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'}">
+                            ${s.paidBy === 'driver' ? '🚗 Driver (Credited)' : '🏢 Owner'}
+                        </span>
+                    </td>
+                    <td class="py-3 px-3 text-center">
+                        <button type="button" onclick="handleDeleteService('${s.id}')" class="bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 border border-rose-500/30 px-2.5 py-1 rounded-lg text-[10px] font-bold">Delete</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function handleDeleteService(serviceId) {
+            const decision = await showCustomConfirm("Delete Service Record", "Remove this maintenance record?");
+            if (decision) {
+                state.services = state.services.filter(s => s.id !== serviceId);
+                saveDatabase();
+                showToast("Service record removed.");
+                renderServiceTable();
+            }
+        }
+
+        // ================= DRIVER PORTAL INTERACTIONS =================
+        let driverActiveCycleIdx = 0;
+        let driverModalSelectedDate = null;
+
+        function initDriverConsole() {
+            const driver = state.drivers[state.currentUser.id];
+            if (!driver) return;
+
+            document.getElementById('driverWelcomeName').textContent = driver.name;
+            document.getElementById('driverWelcomeVehicle').textContent = `🚕 ${driver.vehicleNumber || 'Assigned Vehicle'}`;
+            document.getElementById('driverWelcomeRate').textContent = `₹${driver.dailyRent.toLocaleString()}`;
+            document.getElementById('driverWelcomeLeaves').textContent = `${driver.allocatedLeaves}`;
+
+            const cycleSelect = document.getElementById('driverCycleSelect');
+            const cycles = getDriverCycles(driver);
+            cycleSelect.innerHTML = '';
+            cycles.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.index;
+                opt.textContent = `Cycle ${c.index + 1}: ${c.label}`;
+                cycleSelect.appendChild(opt);
+            });
+
+            driverActiveCycleIdx = cycles.length - 1;
+            cycleSelect.value = driverActiveCycleIdx;
+            updateDriverDashboardView();
+        }
+
+        function navigateDriverCycle(delta) {
+            const cycleSelect = document.getElementById('driverCycleSelect');
+            const nextIdx = parseInt(cycleSelect.value) + delta;
+            if (nextIdx >= 0 && nextIdx < cycleSelect.options.length) {
+                cycleSelect.value = nextIdx;
+                updateDriverDashboardView();
+            }
+        }
+
+        function updateDriverDashboardView() {
+            const driverId = state.currentUser.id;
+            driverActiveCycleIdx = parseInt(document.getElementById('driverCycleSelect').value) || 0;
+
+            const ledger = calculateCycleLedger(driverId, driverActiveCycleIdx);
+            if (!ledger) return;
+
+            document.getElementById('driverStatsPaid').textContent = `₹${ledger.summary.totalPaidAmount.toLocaleString()}`;
+
+            const dueEl = document.getElementById('driverStatsDue');
+            if (ledger.summary.pendingDue > 0) {
+                dueEl.textContent = `₹${ledger.summary.pendingDue.toLocaleString()}`;
+                dueEl.className = "text-sm sm:text-base font-black text-rose-400";
+            } else {
+                dueEl.textContent = `₹0`;
+                dueEl.className = "text-sm sm:text-base font-black text-emerald-400";
+            }
+
+            document.getElementById('driverStatsLeaves').textContent = `${ledger.summary.totalLeavesTaken}/${ledger.summary.allocatedLeaves}`;
+
+            const warningBanner = document.getElementById('driverLeaveWarningBanner');
+            if (ledger.summary.totalLeavesTaken >= ledger.summary.allocatedLeaves) {
+                warningBanner.classList.remove('hidden');
+            } else {
+                warningBanner.classList.add('hidden');
+            }
+
+            const container = document.getElementById('driverCalendarDays');
+            container.innerHTML = '';
+
+            const firstDateObj = new Date(ledger.cycle.startStr + 'T00:00:00');
+            const firstDayOfWeek = firstDateObj.getDay();
+
+            for (let i = 0; i < firstDayOfWeek; i++) {
+                const spacer = document.createElement('div');
+                spacer.className = "bg-slate-950/20 rounded-xl p-1 min-h-[54px]";
+                container.appendChild(spacer);
+            }
+
+            ledger.days.forEach(day => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => openDriverDayModal(day.dateStr);
+
+                let bgClass = "bg-rose-950/25 border border-rose-900/40 text-rose-400";
+                let subText = `₹${day.expectedRent}`;
+
+                if (day.paymentStatus === 'waived') {
+                    bgClass = "bg-blue-950/40 border border-blue-900/40 text-blue-300";
+                    subText = day.rawStatus.toUpperCase();
+                } else if (day.paymentStatus === 'paid') {
+                    bgClass = "bg-emerald-500 border border-emerald-600 text-slate-950";
+                    subText = "PAID";
+                } else if (day.paymentStatus === 'partial') {
+                    bgClass = "bg-amber-400 border border-amber-500 text-slate-950";
+                    subText = `₹${day.allocatedAmount}`;
+                }
+
+                btn.className = `${bgClass} rounded-xl p-1.5 min-h-[56px] flex flex-col justify-between items-center text-center transition active:scale-95 shadow`;
+                btn.innerHTML = `
+                    <span class="text-[11px] font-black">${day.dayNum} <span class="opacity-70 font-normal">(${day.dateStr.slice(8)})</span></span>
+                    <span class="text-[8px] font-black uppercase">${subText}</span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function openDriverDayModal(dateStr) {
+            driverModalSelectedDate = dateStr;
+            document.getElementById('driverModalDateTitle').textContent = dateStr;
+            document.getElementById('driverModalAmountInput').value = '';
+
+            const override = state.dayOverrides[`${state.currentUser.id}_${dateStr}`] || { status: 'regular' };
+            document.getElementById('driverModalStatusSelect').value = override.status;
+            toggleDriverServiceFields();
+
+            const modal = document.getElementById('driverDayModal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modal.querySelector('.transform').classList.remove('scale-95');
+            }, 10);
+        }
+
+        function toggleDriverServiceFields() {
+            const val = document.getElementById('driverModalStatusSelect').value;
+            const box = document.getElementById('driverServiceDetailsBox');
+            if (val === 'service' || val === 'breakdown') {
+                box.classList.remove('hidden');
+            } else {
+                box.classList.add('hidden');
+            }
+        }
+
+        function closeDriverDayModal() {
+            const modal = document.getElementById('driverDayModal');
+            modal.classList.add('opacity-0');
+            modal.querySelector('.transform').classList.add('scale-95');
+            setTimeout(() => { modal.classList.add('hidden'); }, 300);
+            driverModalSelectedDate = null;
+        }
+
+        function saveDriverDayAction() {
+            if (!driverModalSelectedDate) return;
+            const driverId = state.currentUser.id;
+            const amountVal = parseFloat(document.getElementById('driverModalAmountInput').value) || 0;
+            const statusVal = document.getElementById('driverModalStatusSelect').value;
+
+            if (amountVal > 0) {
+                state.payments.push({
+                    id: 'pay_' + Date.now(),
+                    driverId,
+                    amount: amountVal,
+                    date: driverModalSelectedDate,
+                    enteredBy: 'driver',
+                    timestamp: Date.now()
+                });
+            }
+
+            const overrideKey = `${driverId}_${driverModalSelectedDate}`;
+            if (statusVal !== 'regular') {
+                const ledger = calculateCycleLedger(driverId, driverActiveCycleIdx);
+                const driver = state.drivers[driverId];
+                const existingOverride = state.dayOverrides[overrideKey];
+                const alreadyCountedAsLeave = existingOverride && existingOverride.status === 'leave';
+                const effectiveLeavesUsed = alreadyCountedAsLeave ? ledger.summary.totalLeavesTaken - 1 : ledger.summary.totalLeavesTaken;
+                const isLeaveAllowed = statusVal === 'leave' && effectiveLeavesUsed < driver.allocatedLeaves;
+                const isServiceOrMedical = ['service', 'breakdown', 'medical'].includes(statusVal);
+
+                state.dayOverrides[overrideKey] = {
+                    status: statusVal,
+                    waived: isLeaveAllowed || isServiceOrMedical,
+                    enteredBy: 'driver'
+                };
+
+                if (statusVal === 'service' || statusVal === 'breakdown') {
+                    const desc = document.getElementById('driverModalServiceDesc').value.trim() || `${statusVal.toUpperCase()} Logged`;
+                    const cost = parseFloat(document.getElementById('driverModalServiceCost').value) || 0;
+                    const paidBy = document.getElementById('driverModalServicePaidBy').value;
+
+                    if (cost > 0) {
+                        state.services.push({
+                            id: 'srv_drv_' + Date.now(),
+                            driverId,
+                            date: driverModalSelectedDate,
+                            description: desc,
+                            cost,
+                            paidBy,
+                            enteredBy: 'driver',
+                            timestamp: Date.now()
+                        });
+                    }
+                }
+            } else {
+                delete state.dayOverrides[overrideKey];
+            }
+
+            saveDatabase();
+            closeDriverDayModal();
+            showToast("Record saved to your cycle!");
+            updateDriverDashboardView();
+        }
+
+        window.onload = function() {
+            loadDatabase();
+            populateLoginDriverSelect();
+            switchLoginMode('driver');
+            if (state.googleSheetUrl) {
+                pullFromGoogleSheet(false);
+            }
+        };
+    </script>
+</body>
+</html>
