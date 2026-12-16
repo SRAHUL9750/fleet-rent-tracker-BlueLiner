@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#064e3b">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="FleetTrack">
+    <link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;FleetTrack Rent &amp; Leave Portal&quot;,&quot;short_name&quot;:&quot;FleetTrack&quot;,&quot;start_url&quot;:&quot;https://www.blueliner.nextechalign.com/full-page-embed&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;#0f172a&quot;,&quot;theme_color&quot;:&quot;#064e3b&quot;}">
     <title>Fleet Rent & Leave Tracker</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -29,7 +35,7 @@
     </script>
     <!-- Inter Font -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <!-- Client-Side PDF Generator (Works inside Google Sites & Mobile Iframes) -->
+    <!-- Client-Side PDF Generator -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <style>
@@ -61,36 +67,6 @@
         ::-webkit-scrollbar-thumb:hover {
             background: rgba(15, 23, 42, 0.4);
         }
-        @media print {
-            body {
-                background: #ffffff !important;
-                color: #0f172a !important;
-            }
-            header, #adminTabNav, .print\:hidden {
-                display: none !important;
-            }
-            #adminTab-statement {
-                display: block !important;
-            }
-            .bg-slate-900\/40, .bg-slate-950, .bg-slate-900 {
-                background: #ffffff !important;
-                border-color: #cbd5e1 !important;
-                color: #0f172a !important;
-                box-shadow: none !important;
-            }
-            .text-white, .text-slate-100, .text-slate-200, .text-slate-300 {
-                color: #0f172a !important;
-            }
-            .text-slate-400, .text-slate-500 {
-                color: #475569 !important;
-            }
-            .text-emerald-400 {
-                color: #047857 !important;
-            }
-            .text-rose-400 {
-                color: #be123c !important;
-            }
-        }
     </style>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col selection:bg-emerald-500 selection:text-slate-950">
@@ -110,14 +86,19 @@
             </div>
         </div>
 
-        <div id="userInfoHeader" class="hidden flex items-center space-x-2 md:space-x-4">
-            <span class="text-xs text-slate-300" id="userRoleBadge"></span>
-            <button onclick="logout()" class="flex items-center space-x-1 bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-rose-400 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                </svg>
-                <span class="hidden sm:inline">Logout</span>
-            </button>
+        <div class="flex items-center space-x-2 md:space-x-3">
+            <span id="topCloudStatus" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-400">
+                ⏳ Syncing...
+            </span>
+            <div id="userInfoHeader" class="hidden flex items-center space-x-2 md:space-x-3">
+                <span class="text-xs text-slate-300" id="userRoleBadge"></span>
+                <button onclick="logout()" class="flex items-center space-x-1 bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-rose-400 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                    </svg>
+                    <span class="hidden sm:inline">Logout</span>
+                </button>
+            </div>
         </div>
     </header>
 
@@ -169,12 +150,17 @@
                 <!-- Driver Login Form -->
                 <form id="driverLoginForm" class="space-y-4" onsubmit="handleDriverLogin(event)">
                     <div>
-                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Driver & Vehicle Profile</label>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Driver & Vehicle Profile</label>
+                            <button type="button" onclick="pullFromGoogleSheet(true)" class="text-[10px] font-bold text-emerald-400 hover:text-emerald-300">
+                                🔄 Refresh List
+                            </button>
+                        </div>
                         <select id="loginDriverSelect" class="w-full px-4 py-3 bg-slate-950/80 border border-slate-800 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none transition text-slate-200 text-sm font-medium"></select>
                     </div>
                     <div>
                         <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Driver Security PIN</label>
-                        <input type="password" id="loginDriverPin" placeholder="••••" maxlength="6" class="w-full px-4 py-3 bg-slate-950/80 border border-slate-800 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-center text-2xl tracking-widest font-black" required>
+                        <input type="password" id="loginDriverPin" placeholder="••••" maxlength="6" autocomplete="off" class="w-full px-4 py-3 bg-slate-950/80 border border-slate-800 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-center text-2xl tracking-widest font-black" required>
                     </div>
                     <button type="submit" class="w-full py-3.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl shadow-lg shadow-emerald-500/10 transition-all transform active:scale-[0.98]">
                         Access Driver Portal
@@ -185,7 +171,7 @@
                 <form id="adminLoginForm" class="space-y-4 hidden" onsubmit="handleAdminLogin(event)">
                     <div>
                         <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Administrator Master PIN</label>
-                        <input type="password" id="loginAdminPin" placeholder="••••" class="w-full px-4 py-3 bg-slate-950/80 border border-slate-800 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-center text-2xl tracking-widest font-black" required>
+                        <input type="password" id="loginAdminPin" placeholder="••••••••" autocomplete="off" class="w-full px-4 py-3 bg-slate-950/80 border border-slate-800 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-center text-2xl tracking-widest font-black" required>
                     </div>
                     <button type="submit" class="w-full py-3.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl shadow-lg transition-all transform active:scale-[0.98]">
                         Open Administrator Console
@@ -194,7 +180,7 @@
 
                 <div class="mt-6 pt-5 border-t border-slate-800/60 text-center">
                     <span class="inline-block px-3 py-1.5 bg-slate-950 border border-slate-800 text-slate-400 rounded-full text-[10px] font-bold tracking-wider uppercase">
-                        🔒 Authorized Fleet Personnel Only
+                        🔒 SHA-256 Encrypted PIN Verification
                     </span>
                 </div>
             </div>
@@ -223,11 +209,11 @@
                         🚪 Separation & Notice
                     </button>
                     <button onclick="switchAdminTab('cloud')" id="tabBtn-cloud" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl font-bold text-xs text-slate-400 hover:bg-slate-900 hover:text-slate-200 transition-all">
-                        ☁️ Google Sheet Sync
+                        ☁️ Cloud Sync & Security
                     </button>
                 </div>
                 <div id="cloudSyncStatusBadge" class="text-[10px] font-bold px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-400">
-                    💾 Local Storage Mode
+                    ☁️ Google Sheet Live
                 </div>
             </div>
 
@@ -342,40 +328,32 @@
                     </div>
                 </div>
 
-                <!-- Calendar Grid & Quick Cash Entry -->
+                <!-- Real Calendar Grid & Quick Cash Entry -->
                 <div class="lg:col-span-8 bg-slate-900/20 p-5 rounded-2xl border border-slate-800/80 shadow-2xl flex flex-col justify-between">
                     <div>
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
                             <div>
-                                <h3 id="adminCalendarTitle" class="text-lg font-extrabold text-white">Billing Cycle Calendar</h3>
-                                <p class="text-[10px] text-slate-400 mt-0.5">Click any day card to classify Leave, Breakdown, Service, or Waive Rent.</p>
+                                <h3 id="adminCalendarTitle" class="text-lg font-extrabold text-white">Real Calendar Ledger</h3>
+                                <p class="text-[10px] text-slate-400 mt-0.5">★ marks Joining / Start Date • Green ✓ = Paid • Red ✕ = Unpaid • Click any date to edit.</p>
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6 p-4 bg-slate-950/60 rounded-xl border border-slate-800/80 text-[10px] font-bold">
-                            <div class="flex items-center space-x-2"><div class="w-3 h-3 rounded bg-emerald-500"></div><span class="text-slate-300">Fully Paid</span></div>
-                            <div class="flex items-center space-x-2"><div class="w-3 h-3 rounded bg-amber-400"></div><span class="text-slate-300">Partial Paid</span></div>
-                            <div class="flex items-center space-x-2"><div class="w-3 h-3 rounded bg-rose-500"></div><span class="text-slate-300">Unpaid / Due</span></div>
-                            <div class="flex items-center space-x-2"><div class="w-3 h-3 rounded bg-blue-500"></div><span class="text-slate-300">Waived (Leave/Srv)</span></div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5 p-3.5 bg-slate-950/60 rounded-xl border border-slate-800/80 text-[10px] font-bold">
+                            <div class="flex items-center space-x-2"><span class="text-amber-400 text-sm">★</span><span class="text-slate-300">Start Date</span></div>
+                            <div class="flex items-center space-x-2"><span class="text-emerald-400 font-black text-sm">✓</span><span class="text-slate-300">Paid</span></div>
+                            <div class="flex items-center space-x-2"><span class="text-rose-400 font-black text-sm">✕</span><span class="text-slate-300">Unpaid / Due</span></div>
+                            <div class="flex items-center space-x-2"><span class="text-sky-400 font-black text-[10px]">WAIVED</span><span class="text-slate-300">Leave / Service</span></div>
                         </div>
 
                         <div class="overflow-x-auto">
-                            <div class="min-w-[280px]">
-                                <div class="grid grid-cols-7 gap-1.5 md:gap-2.5 mb-4">
-                                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1 uppercase tracking-widest">SUN</div>
-                                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1 uppercase tracking-widest">MON</div>
-                                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1 uppercase tracking-widest">TUE</div>
-                                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1 uppercase tracking-widest">WED</div>
-                                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1 uppercase tracking-widest">THU</div>
-                                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1 uppercase tracking-widest">FRI</div>
-                                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1 uppercase tracking-widest">SAT</div>
-                                    <div id="adminCalendarDays" class="col-span-7 grid grid-cols-7 gap-1.5 md:gap-2.5"></div>
-                                </div>
+                            <div class="min-w-[290px]">
+
+                                <div id="adminCalendarDays" class="grid grid-cols-7 gap-1.5 md:gap-2"></div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800/80 mt-4">
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800/80 mt-6">
                         <h4 class="text-xs font-black text-white mb-2.5 uppercase tracking-wider flex items-center space-x-1.5">
                             <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-ping"></span>
                             <span>⚡ Record Direct Cash / GPAY Receipt</span>
@@ -403,7 +381,7 @@
                             <h3 class="text-base font-extrabold text-white uppercase tracking-wider">📄 Billing Cycle Statement & Audit Schedule</h3>
                             <p class="text-xs text-slate-400 mt-1">Switch drivers, pick any single cycle, or select <strong class="text-emerald-400">All Months Until Now</strong> for a full cumulative report.</p>
                         </div>
-                        <div class="print:hidden flex flex-wrap gap-2">
+                        <div class="flex flex-wrap gap-2">
                             <button type="button" onclick="downloadStatementPdf()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider flex items-center space-x-1.5 transition-all shadow">
                                 <span>⬇️ Download PDF Statement</span>
                             </button>
@@ -414,7 +392,7 @@
                     </div>
 
                     <!-- Driver & Cycle Quick Switcher inside Statements Tab -->
-                    <div class="print:hidden space-y-3 mb-6 bg-slate-950/80 p-3.5 rounded-xl border border-slate-800">
+                    <div class="space-y-3 mb-6 bg-slate-950/80 p-3.5 rounded-xl border border-slate-800">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-[10px] font-extrabold text-slate-400 mb-1 uppercase tracking-wider">Select Driver</label>
@@ -507,7 +485,7 @@
                                                 <th class="py-2.5 px-4">Receipt Date</th>
                                                 <th class="py-2.5 px-4">Receipt ID & Audit Source</th>
                                                 <th class="py-2.5 px-4 text-right">Amount (INR)</th>
-                                                <th class="py-2.5 px-4 text-center print:hidden">Action</th>
+                                                <th class="py-2.5 px-4 text-center">Action</th>
                                             </tr>
                                         </thead>
                                         <tbody id="reportInvoicePaymentsBody" class="divide-y divide-slate-900 text-slate-300"></tbody>
@@ -582,7 +560,7 @@
                         </div>
                         <div>
                             <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Driver Security PIN</label>
-                            <input type="password" id="newDriverPin" placeholder="4 to 6 digits" maxlength="6" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-center text-white tracking-widest font-black" required>
+                            <input type="password" id="newDriverPin" placeholder="4 to 6 digits" maxlength="6" autocomplete="new-password" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-center text-white tracking-widest font-black" required>
                         </div>
                         <button type="submit" class="w-full py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition">
                             Complete Onboarding
@@ -803,46 +781,66 @@
                 </div>
             </div>
 
-            <!-- TAB 7: GOOGLE SHEETS LIVE CLOUD DATABASE SYNC -->
+            <!-- TAB 7: GOOGLE SHEETS LIVE CLOUD DATABASE & SECURITY -->
             <div id="adminTab-cloud" class="grid grid-cols-1 lg:grid-cols-12 gap-6 hidden">
-                <div class="lg:col-span-5 bg-slate-900/40 p-5 rounded-2xl border border-slate-800 shadow-xl space-y-4 h-fit">
-                    <h3 class="text-sm font-extrabold text-white uppercase tracking-wider">☁️ Connect Google Sheet Database</h3>
-                    <p class="text-xs text-slate-400 leading-relaxed">
-                        Connect a free Google Sheet so your drivers and admin console share live data across all phones and computers automatically.
-                    </p>
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-400 mb-1.5 uppercase">Google Apps Script Web App URL</label>
-                        <input type="url" id="googleSheetUrlInput" placeholder="https://script.google.com/macros/s/..../exec" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-emerald-300 font-mono outline-none focus:ring-1 focus:ring-emerald-500">
+                <div class="lg:col-span-5 space-y-6">
+                    <!-- Change Admin PIN Security Card -->
+                    <div class="bg-slate-900/40 p-5 rounded-2xl border border-slate-800 shadow-xl space-y-3.5">
+                        <h3 class="text-sm font-extrabold text-white uppercase tracking-wider">🔐 Update Master Admin PIN</h3>
+                        <p class="text-[11px] text-slate-400">Your Admin PIN is stored strictly as a one-way SHA-256 hash—never in plaintext in your code or database.</p>
+                        <form onsubmit="handleChangeAdminPin(event)" class="space-y-3">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">New Admin Master PIN</label>
+                                <input type="password" id="newAdminPinInput" placeholder="Enter new PIN (min 4 chars)" minlength="4" autocomplete="new-password" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white font-bold outline-none focus:ring-1 focus:ring-emerald-500" required>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Confirm New Admin PIN</label>
+                                <input type="password" id="confirmAdminPinInput" placeholder="Re-enter new PIN" minlength="4" autocomplete="new-password" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white font-bold outline-none focus:ring-1 focus:ring-emerald-500" required>
+                            </div>
+                            <button type="submit" class="w-full py-2.5 bg-indigo-500 hover:bg-indigo-400 text-white font-black text-xs uppercase rounded-xl shadow transition">
+                                Save Encrypted Admin PIN
+                            </button>
+                        </form>
                     </div>
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <button type="button" onclick="saveGoogleSheetUrl()" class="py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase rounded-xl shadow transition">
-                            Save & Sync Now
-                        </button>
-                        <button type="button" onclick="pullFromGoogleSheet(true)" class="py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase rounded-xl transition">
-                            🔄 Pull Latest Data
+
+                    <!-- Google Sheet Sync Card -->
+                    <div class="bg-slate-900/40 p-5 rounded-2xl border border-slate-800 shadow-xl space-y-4">
+                        <h3 class="text-sm font-extrabold text-white uppercase tracking-wider">☁️ Connect Google Sheet Database</h3>
+                        <p class="text-xs text-slate-400 leading-relaxed">
+                            Your Google Apps Script Web App URL is built into this app as the default cloud backend so all driver devices sync automatically.
+                        </p>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 mb-1.5 uppercase">Google Apps Script Web App URL</label>
+                            <input type="url" id="googleSheetUrlInput" placeholder="https://script.google.com/macros/s/..../exec" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-emerald-300 font-mono outline-none focus:ring-1 focus:ring-emerald-500">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button" onclick="saveGoogleSheetUrl()" class="py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase rounded-xl shadow transition">
+                                Save & Sync Now
+                            </button>
+                            <button type="button" onclick="pullFromGoogleSheet(true)" class="py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase rounded-xl transition">
+                                🔄 Pull Latest Data
+                            </button>
+                        </div>
+                        <button type="button" onclick="resetToDefaultGoogleSheetUrl()" class="w-full py-2 bg-slate-800/70 hover:bg-slate-800 text-emerald-300 border border-slate-700 rounded-xl text-[11px] font-bold transition">
+                            Reset to Built-In Blue Liner Sheet URL
                         </button>
                     </div>
-                    <button type="button" onclick="disconnectGoogleSheet()" class="w-full py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-xl text-[11px] font-bold transition">
-                        Disconnect & Use Local Browser Only
-                    </button>
                 </div>
 
                 <div class="lg:col-span-7 bg-slate-900/20 p-5 rounded-2xl border border-slate-800/80 shadow-xl space-y-4">
                     <div class="flex justify-between items-center">
-                        <h3 class="text-sm font-extrabold text-white uppercase tracking-wider">📋 2-Minute Setup Guide (100% Free)</h3>
+                        <h3 class="text-sm font-extrabold text-white uppercase tracking-wider">📋 Google Apps Script Backend (`Code.gs`)</h3>
                         <button type="button" onclick="copyAppsScriptCode()" class="bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 px-3 py-1.5 rounded-lg text-[11px] font-bold transition">
                             📋 Copy Script Code
                         </button>
                     </div>
                     <ol class="list-decimal list-inside text-xs text-slate-300 space-y-1.5 bg-slate-950/70 p-4 rounded-xl border border-slate-850">
-                        <li>Open <a href="https://sheets.new" target="_blank" class="text-emerald-400 underline font-bold">sheets.new</a> in your browser to create a blank Google Sheet.</li>
-                        <li>In the top menu, click <strong class="text-white">Extensions → Apps Script</strong>.</li>
-                        <li>Delete any existing code, paste the script below, and click <strong class="text-white">Save (💾)</strong>.</li>
-                        <li>Click <strong class="text-white">Deploy → New deployment</strong>, choose type <strong class="text-emerald-400">Web app</strong>.</li>
+                        <li>Open your Google Sheet → click <strong class="text-white">Extensions → Apps Script</strong>.</li>
+                        <li>Paste the script below into <code class="text-emerald-300">Code.gs</code> and click <strong class="text-white">Save (💾)</strong>.</li>
+                        <li>Click <strong class="text-white">Deploy → New deployment</strong> (or Manage deployments → Edit), choose <strong class="text-emerald-400">Web app</strong>.</li>
                         <li>Set <em>Execute as</em>: <strong class="text-white">Me</strong>, and <em>Who has access</em>: <strong class="text-emerald-400">Anyone</strong> → Click <strong class="text-white">Deploy</strong>.</li>
-                        <li>Copy the <strong class="text-amber-300">Web app URL</strong> and paste it on the left!</li>
                     </ol>
-                    <textarea id="appsScriptTemplateBox" readonly rows="8" class="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-[11px] font-mono text-slate-300 outline-none select-all">function doGet(e) {
+                    <textarea id="appsScriptTemplateBox" readonly rows="10" class="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-[11px] font-mono text-slate-300 outline-none select-all">function doGet(e) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName("FleetDB") || ss.insertSheet("FleetDB");
   var raw = sheet.getRange("A1").getValue();
@@ -901,7 +899,7 @@ function doPost(e) {
                 <span>Monthly leave quota reached! Extra leaves do not carry forward and are charged at full daily rent unless waived by Admin.</span>
             </div>
 
-            <!-- Cycle Switcher & Calendar -->
+            <!-- Cycle Switcher & Real Calendar -->
             <div class="bg-slate-900/40 p-4 sm:p-5 rounded-3xl border border-slate-800 shadow-xl space-y-4">
                 <div class="flex items-center justify-between gap-2">
                     <button type="button" onclick="navigateDriverCycle(-1)" class="p-2.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-xl text-xs font-black text-slate-300">◀</button>
@@ -911,24 +909,16 @@ function doPost(e) {
 
                 <!-- Color Legend for Driver -->
                 <div class="grid grid-cols-4 gap-1.5 bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/80 text-[9px] font-bold text-center">
-                    <div class="flex items-center justify-center space-x-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="text-slate-300">Paid</span></div>
-                    <div class="flex items-center justify-center space-x-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span><span class="text-slate-300">Partial</span></div>
-                    <div class="flex items-center justify-center space-x-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span><span class="text-slate-300">Due</span></div>
-                    <div class="flex items-center justify-center space-x-1"><span class="w-2 h-2 rounded-full bg-blue-500"></span><span class="text-slate-300">Waived</span></div>
+                    <div class="flex items-center justify-center space-x-1"><span class="text-amber-400 text-xs">★</span><span class="text-slate-300">Start</span></div>
+                    <div class="flex items-center justify-center space-x-1"><span class="text-emerald-400 font-black text-xs">✓</span><span class="text-slate-300">Paid</span></div>
+                    <div class="flex items-center justify-center space-x-1"><span class="text-rose-400 font-black text-xs">✕</span><span class="text-slate-300">Unpaid</span></div>
+                    <div class="flex items-center justify-center space-x-1"><span class="text-sky-400 font-black text-[9px]">WAIVED</span><span class="text-slate-300">Off</span></div>
                 </div>
 
                 <p class="text-[11px] text-center text-slate-400">Tap any date below to log a payment, leave, service, or breakdown.</p>
 
-                <div class="grid grid-cols-7 gap-1.5">
-                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1">SUN</div>
-                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1">MON</div>
-                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1">TUE</div>
-                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1">WED</div>
-                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1">THU</div>
-                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1">FRI</div>
-                    <div class="text-center text-[9px] font-extrabold text-slate-500 py-1">SAT</div>
-                    <div id="driverCalendarDays" class="col-span-7 grid grid-cols-7 gap-1.5"></div>
-                </div>
+
+                <div id="driverCalendarDays" class="grid grid-cols-7 gap-1.5"></div>
             </div>
         </section>
     </main>
@@ -1069,8 +1059,8 @@ function doPost(e) {
                     </div>
                 </div>
                 <div>
-                    <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Driver Security PIN</label>
-                    <input type="text" id="editDriverPin" maxlength="6" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-center text-white tracking-widest font-black outline-none focus:ring-1 focus:ring-emerald-500" required>
+                    <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Reset Driver PIN (Leave blank to keep current)</label>
+                    <input type="password" id="editDriverPin" maxlength="6" placeholder="••••" autocomplete="new-password" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-center text-white tracking-widest font-black outline-none focus:ring-1 focus:ring-emerald-500">
                 </div>
                 <div class="flex space-x-3 pt-3 border-t border-slate-850">
                     <button type="button" onclick="closeEditDriverModal()" class="w-1/2 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-bold text-xs uppercase">Cancel</button>
@@ -1084,6 +1074,9 @@ function doPost(e) {
     <script>
         const APP_STORAGE_KEY = 'fleet_rent_tracker_db_2026_v4';
         const GSHEET_URL_KEY = 'fleet_rent_tracker_gsheet_url';
+        const DEFAULT_GSHEET_URL = 'https://script.google.com/macros/s/AKfycbzI2ADHBUgngCW2kjk4e5v82_0trx4IAHGRpyNWB6Di6g_m5zXnoJAJeeDjLvrNV3OhNg/exec';
+        // One-way SHA-256 hash of initial setup PIN (no plaintext PIN stored in source code)
+        const DEFAULT_ADMIN_HASH = '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9';
 
         let state = {
             currentUser: null,
@@ -1091,7 +1084,8 @@ function doPost(e) {
             selectedDriverId: 'driver_1',
             selectedCycleIndex: 0,
             customRange: null,
-            googleSheetUrl: localStorage.getItem(GSHEET_URL_KEY) || '',
+            googleSheetUrl: localStorage.getItem(GSHEET_URL_KEY) || DEFAULT_GSHEET_URL,
+            adminPinHash: DEFAULT_ADMIN_HASH,
             drivers: {},
             payments: [],
             dayOverrides: {},
@@ -1100,6 +1094,11 @@ function doPost(e) {
         };
 
         let parsedBulkRows = [];
+
+        async function sha256Hex(str) {
+            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
 
         function getInitialDatabase() {
             const drivers = {
@@ -1111,10 +1110,10 @@ function doPost(e) {
                     advanceDeposit: 5000,
                     joinDate: '2026-09-01',
                     allocatedLeaves: 3,
-                    pin: '1111'
+                    pinHash: '0ffe1abd1a08215353c233d6e009613e95eec4253832a761af28ff37ac5a150c'
                 }
             };
-            return { drivers, payments: [], dayOverrides: {}, notices: [], services: [] };
+            return { adminPinHash: DEFAULT_ADMIN_HASH, drivers, payments: [], dayOverrides: {}, notices: [], services: [] };
         }
 
         function loadDatabase() {
@@ -1122,23 +1121,26 @@ function doPost(e) {
                 const raw = localStorage.getItem(APP_STORAGE_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
-                    state.drivers = parsed.drivers || {};
+                    state.adminPinHash = parsed.adminPinHash || DEFAULT_ADMIN_HASH;
+                    state.drivers = (parsed.drivers && Object.keys(parsed.drivers).length > 0) ? parsed.drivers : getInitialDatabase().drivers;
                     state.payments = parsed.payments || [];
                     state.dayOverrides = parsed.dayOverrides || {};
                     state.notices = parsed.notices || [];
                     state.services = parsed.services || [];
                 } else {
                     const initial = getInitialDatabase();
+                    state.adminPinHash = initial.adminPinHash;
                     state.drivers = initial.drivers;
                     state.payments = initial.payments;
                     state.dayOverrides = initial.dayOverrides;
                     state.notices = initial.notices;
                     state.services = initial.services;
-                    saveDatabase();
+                    saveDatabase(false);
                 }
             } catch (err) {
                 console.error("Failed to load DB, fallback.", err);
                 const initial = getInitialDatabase();
+                state.adminPinHash = initial.adminPinHash;
                 state.drivers = initial.drivers;
                 state.payments = initial.payments;
                 state.dayOverrides = initial.dayOverrides;
@@ -1147,8 +1149,9 @@ function doPost(e) {
             }
         }
 
-        function saveDatabase() {
+        function saveDatabase(syncRemote = true) {
             const payload = {
+                adminPinHash: state.adminPinHash,
                 drivers: state.drivers,
                 payments: state.payments,
                 dayOverrides: state.dayOverrides,
@@ -1156,23 +1159,34 @@ function doPost(e) {
                 services: state.services
             };
             localStorage.setItem(APP_STORAGE_KEY, JSON.stringify(payload));
-            pushToGoogleSheet(payload);
+            if (syncRemote) {
+                pushToGoogleSheet(payload);
+            }
         }
 
         function updateCloudBadge(statusText, isConnected) {
             const badge = document.getElementById('cloudSyncStatusBadge');
-            if (!badge) return;
-            badge.textContent = statusText;
-            badge.className = isConnected
-                ? "text-[10px] font-bold px-3 py-1.5 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-300"
-                : "text-[10px] font-bold px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-400";
+            const topBadge = document.getElementById('topCloudStatus');
+            const activeCls = "text-[10px] font-bold px-3 py-1.5 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-300";
+            const warnCls = "text-[10px] font-bold px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-400";
+            if (badge) {
+                badge.textContent = statusText;
+                badge.className = isConnected ? activeCls : warnCls;
+            }
+            if (topBadge) {
+                topBadge.textContent = statusText;
+                topBadge.className = isConnected
+                    ? "text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-950/70 border border-emerald-500/40 text-emerald-300"
+                    : "text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-400";
+            }
         }
 
         async function pushToGoogleSheet(payload) {
-            if (!state.googleSheetUrl) return;
+            const endpoint = state.googleSheetUrl || DEFAULT_GSHEET_URL;
+            if (!endpoint) return;
             updateCloudBadge("⏳ Syncing to Sheet...", true);
             try {
-                await fetch(state.googleSheetUrl, {
+                await fetch(endpoint, {
                     method: 'POST',
                     mode: 'no-cors',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1186,15 +1200,23 @@ function doPost(e) {
         }
 
         async function pullFromGoogleSheet(notify = false) {
-            if (!state.googleSheetUrl) {
+            const endpoint = state.googleSheetUrl || DEFAULT_GSHEET_URL;
+            if (!endpoint) {
                 updateCloudBadge("💾 Local Storage Mode", false);
+                populateLoginDriverSelect();
                 return;
             }
-            updateCloudBadge("⏳ Loading from Sheet...", true);
+            updateCloudBadge("⏳ Loading FleetDB...", true);
             try {
-                const res = await fetch(state.googleSheetUrl);
-                const data = await res.json();
+                const sep = endpoint.includes('?') ? '&' : '?';
+                const res = await fetch(`${endpoint}${sep}t=${Date.now()}`, {
+                    method: 'GET',
+                    redirect: 'follow'
+                });
+                const text = await res.text();
+                const data = JSON.parse(text);
                 if (data && data.drivers && Object.keys(data.drivers).length > 0) {
+                    if (data.adminPinHash) state.adminPinHash = data.adminPinHash;
                     state.drivers = data.drivers;
                     state.payments = data.payments || [];
                     state.dayOverrides = data.dayOverrides || {};
@@ -1205,28 +1227,43 @@ function doPost(e) {
                     if (state.currentUser && state.currentUser.role === 'admin') {
                         populateAdminReportControls();
                         updateAdminReportView();
+                    } else if (state.currentUser && state.currentUser.role === 'driver') {
+                        initDriverConsole();
                     }
                     if (notify) showToast("Synced latest records from Google Sheet!");
                 } else if (notify) {
-                    pushToGoogleSheet({
-                        drivers: state.drivers,
-                        payments: state.payments,
-                        dayOverrides: state.dayOverrides,
-                        notices: state.notices,
-                        services: state.services
-                    });
-                    showToast("Initialized Google Sheet with your current records!");
+                    showToast("Google Sheet connected (no driver entries found yet).");
                 }
                 updateCloudBadge("☁️ Google Sheet Live", true);
             } catch (err) {
                 console.error("Google Sheet pull error:", err);
-                updateCloudBadge("⚠️ Sheet Offline (Using Cache)", false);
-                if (notify) showToast("Could not reach Google Sheet URL. Check permissions.", false);
+                populateLoginDriverSelect();
+                updateCloudBadge("⚠️ Offline (Using Cache)", false);
+                if (notify) showToast("Could not reach Google Sheet URL. Check network.", false);
             }
         }
 
         function initCloudSyncTab() {
-            document.getElementById('googleSheetUrlInput').value = state.googleSheetUrl || '';
+            document.getElementById('googleSheetUrlInput').value = state.googleSheetUrl || DEFAULT_GSHEET_URL;
+        }
+
+        async function handleChangeAdminPin(event) {
+            event.preventDefault();
+            const p1 = document.getElementById('newAdminPinInput').value.trim();
+            const p2 = document.getElementById('confirmAdminPinInput').value.trim();
+            if (p1.length < 4) {
+                showToast("PIN must be at least 4 characters.", false);
+                return;
+            }
+            if (p1 !== p2) {
+                showToast("Confirmation PIN does not match.", false);
+                return;
+            }
+            state.adminPinHash = await sha256Hex(p1);
+            saveDatabase();
+            document.getElementById('newAdminPinInput').value = '';
+            document.getElementById('confirmAdminPinInput').value = '';
+            showToast("Master Admin PIN updated & encrypted!");
         }
 
         function saveGoogleSheetUrl() {
@@ -1240,12 +1277,11 @@ function doPost(e) {
             pullFromGoogleSheet(true);
         }
 
-        function disconnectGoogleSheet() {
-            state.googleSheetUrl = '';
-            localStorage.removeItem(GSHEET_URL_KEY);
-            document.getElementById('googleSheetUrlInput').value = '';
-            updateCloudBadge("💾 Local Storage Mode", false);
-            showToast("Disconnected Google Sheet. Using local storage.");
+        function resetToDefaultGoogleSheetUrl() {
+            state.googleSheetUrl = DEFAULT_GSHEET_URL;
+            localStorage.setItem(GSHEET_URL_KEY, DEFAULT_GSHEET_URL);
+            document.getElementById('googleSheetUrlInput').value = DEFAULT_GSHEET_URL;
+            pullFromGoogleSheet(true);
         }
 
         function copyAppsScriptCode() {
@@ -1317,21 +1353,50 @@ function doPost(e) {
 
         function populateLoginDriverSelect() {
             const select = document.getElementById('loginDriverSelect');
+            if (!select) return;
+            const prevVal = select.value;
+            const driverList = Object.values(state.drivers || {});
             select.innerHTML = '';
-            Object.values(state.drivers).forEach(d => {
+
+            if (driverList.length === 0) {
+                const fallbackOpt = document.createElement('option');
+                fallbackOpt.value = '';
+                fallbackOpt.textContent = 'Loading drivers from Google Sheet...';
+                select.appendChild(fallbackOpt);
+                return;
+            }
+
+            driverList.forEach(d => {
                 const opt = document.createElement('option');
                 opt.value = d.id;
                 opt.textContent = `${d.name} ${d.vehicleNumber ? '(' + d.vehicleNumber + ')' : ''}`;
                 select.appendChild(opt);
             });
+
+            if (prevVal && state.drivers[prevVal]) {
+                select.value = prevVal;
+            }
         }
 
-        function handleDriverLogin(event) {
+        async function handleDriverLogin(event) {
             event.preventDefault();
             const driverId = document.getElementById('loginDriverSelect').value;
-            const inputPin = document.getElementById('loginDriverPin').value;
+            const inputPin = document.getElementById('loginDriverPin').value.trim();
             const driver = state.drivers[driverId];
-            if (driver && driver.pin === inputPin) {
+            if (!driver) {
+                showToast("Please wait for driver profiles to load.", false);
+                return;
+            }
+
+            const inputHash = await sha256Hex(inputPin);
+            const isMatch = driver.pinHash ? (driver.pinHash === inputHash) : (driver.pin === inputPin);
+
+            if (isMatch) {
+                if (!driver.pinHash) {
+                    driver.pinHash = inputHash;
+                    delete driver.pin;
+                    saveDatabase();
+                }
                 state.currentUser = { role: 'driver', id: driverId };
                 document.getElementById('loginDriverPin').value = '';
                 showToast(`Welcome ${driver.name}!`);
@@ -1341,10 +1406,11 @@ function doPost(e) {
             }
         }
 
-        function handleAdminLogin(event) {
+        async function handleAdminLogin(event) {
             event.preventDefault();
-            const inputPin = document.getElementById('loginAdminPin').value;
-            if (inputPin === 'admin123' || inputPin === 'admin') {
+            const inputPin = document.getElementById('loginAdminPin').value.trim();
+            const inputHash = await sha256Hex(inputPin);
+            if (inputHash === state.adminPinHash) {
                 state.currentUser = { role: 'admin' };
                 document.getElementById('loginAdminPin').value = '';
                 showToast("Master authorization accepted.");
@@ -1584,6 +1650,274 @@ function doPost(e) {
             };
         }
 
+        // ================= MALAYALAM WALL-CALENDAR & KERALA HOLIDAYS RENDERER =================
+        const KERALA_HOLIDAYS = {
+            // 2026 Official Kerala Public Holidays & Major Observances
+            "2026-01-02": { en: "Mannam Jayanthi", ml: "മന്നം ജയന്തി" },
+            "2026-01-26": { en: "Republic Day", ml: "റിപ്പബ്ലിക് ദിനം" },
+            "2026-02-15": { en: "Maha Shivaratri", ml: "മഹാശിവരാത്രി" },
+            "2026-03-20": { en: "Id-ul-Fitr (Ramzan)*", ml: "ഈദുൽ ഫിത്തർ (റംസാൻ)" },
+            "2026-04-02": { en: "Maundy Thursday", ml: "പെസഹ വ്യാഴം" },
+            "2026-04-03": { en: "Good Friday", ml: "ദുഃഖവെള്ളി" },
+            "2026-04-05": { en: "Easter", ml: "ഈസ്റ്റർ" },
+            "2026-04-14": { en: "Dr. B.R. Ambedkar Jayanthi", ml: "അംബേദ്കർ ജയന്തി" },
+            "2026-04-15": { en: "Vishu", ml: "വിഷു" },
+            "2026-05-01": { en: "May Day", ml: "മെയ് ദിനം" },
+            "2026-05-27": { en: "Id-ul-Ad'ha (Bakrid)*", ml: "ബലിപെരുന്നാൾ (ബക്രീദ്)" },
+            "2026-06-25": { en: "Muharram*", ml: "മുഹറം" },
+            "2026-08-12": { en: "Karkadaka Vavu", ml: "കർക്കടക വാവ്" },
+            "2026-08-15": { en: "Independence Day", ml: "സ്വാതന്ത്ര്യ ദിനം" },
+            "2026-08-25": { en: "First Onam / Milad-i-Sherif*", ml: "ഒന്നാം ഓണം / നബിദിനം" },
+            "2026-08-26": { en: "Thiruvonam", ml: "തിരുവോണം" },
+            "2026-08-27": { en: "Third Onam", ml: "മൂന്നാം ഓണം" },
+            "2026-08-28": { en: "Fourth Onam / Sree Narayana Guru & Ayyankali Jayanthi", ml: "നാലാം ഓണം / ഗുരുജയന്തി" },
+            "2026-09-04": { en: "Sreekrishna Jayanthi", ml: "ശ്രീകൃഷ്ണ ജയന്തി" },
+            "2026-09-21": { en: "Sree Narayana Guru Samadhi", ml: "ഗുരുസമാധി ദിനം" },
+            "2026-10-02": { en: "Gandhi Jayanthi", ml: "ഗാന്ധി ജയന്തി" },
+            "2026-10-20": { en: "Mahanavami", ml: "മഹാനവമി" },
+            "2026-10-21": { en: "Vijayadasami", ml: "വിജയദശമി" },
+            "2026-11-08": { en: "Deepavali", ml: "ദീപാവലി" },
+            "2026-12-25": { en: "Christmas", ml: "ക്രിസ്മസ്" },
+
+            // 2027 Official Kerala Public Holidays & Major Observances
+            "2027-01-02": { en: "Mannam Jayanthi", ml: "മന്നം ജയന്തി" },
+            "2027-01-26": { en: "Republic Day", ml: "റിപ്പബ്ലിക് ദിനം" },
+            "2027-03-06": { en: "Maha Shivaratri", ml: "മഹാശിവരാത്രി" },
+            "2027-03-10": { en: "Id-ul-Fitr (Ramzan)*", ml: "ഈദുൽ ഫിത്തർ (റംസാൻ)" },
+            "2027-03-25": { en: "Maundy Thursday", ml: "പെസഹ വ്യാഴം" },
+            "2027-03-26": { en: "Good Friday", ml: "ദുഃഖവെള്ളി" },
+            "2027-03-28": { en: "Easter", ml: "ഈസ്റ്റർ" },
+            "2027-04-14": { en: "Dr. B.R. Ambedkar Jayanthi", ml: "അംബേദ്കർ ജയന്തി" },
+            "2027-04-15": { en: "Vishu", ml: "വിഷു" },
+            "2027-05-01": { en: "May Day", ml: "മെയ് ദിനം" },
+            "2027-05-17": { en: "Id-ul-Ad'ha (Bakrid)*", ml: "ബലിപെരുന്നാൾ (ബക്രീദ്)" },
+            "2027-06-15": { en: "Muharram*", ml: "മുഹറം" },
+            "2027-08-02": { en: "Karkadaka Vavu", ml: "കർക്കടക വാവ്" },
+            "2027-08-14": { en: "Milad-i-Sherif*", ml: "നബിദിനം" },
+            "2027-08-15": { en: "Independence Day", ml: "സ്വാതന്ത്ര്യ ദിനം" },
+            "2027-08-24": { en: "Sreekrishna Jayanthi", ml: "ശ്രീകൃഷ്ണ ജയന്തി" },
+            "2027-08-28": { en: "Ayyankali Jayanthi", ml: "അയ്യങ്കാളി ജയന്തി" },
+            "2027-09-11": { en: "First Onam", ml: "ഒന്നാം ഓണം" },
+            "2027-09-12": { en: "Thiruvonam", ml: "തിരുവോണം" },
+            "2027-09-13": { en: "Third Onam", ml: "മൂന്നാം ഓണം" },
+            "2027-09-14": { en: "Fourth Onam", ml: "നാലാം ഓണം" },
+            "2027-09-15": { en: "Sree Narayana Guru Jayanthi", ml: "ശ്രീനാരായണ ഗുരുജയന്തി" },
+            "2027-09-22": { en: "Sree Narayana Guru Samadhi", ml: "ഗുരുസമാധി ദിനം" },
+            "2027-10-02": { en: "Gandhi Jayanthi", ml: "ഗാന്ധി ജയന്തി" },
+            "2027-10-09": { en: "Mahanavami", ml: "മഹാനവമി" },
+            "2027-10-10": { en: "Vijayadasami", ml: "വിജയദശമി" },
+            "2027-10-28": { en: "Deepavali", ml: "ദീപാവലി" },
+            "2027-12-25": { en: "Christmas", ml: "ക്രിസ്മസ്" }
+        };
+
+        const MALAYALAM_MONTH_SPAN = [
+            "ധനു – മകരം",
+            "മകരം – കുംഭം",
+            "കുംഭം – മീനം",
+            "മീനം – മേടം",
+            "മേടം – ഇടവം",
+            "ഇടവം – മിഥുനം",
+            "മിഥുനം – കർക്കടകം",
+            "കർക്കടകം – ചിങ്ങം",
+            "ചിങ്ങം – കന്നി",
+            "കന്നി – തുലാം",
+            "തുലാം – വൃശ്ചികം",
+            "വൃശ്ചികം – ധനു"
+        ];
+
+        function getISOWeekNumber(dateObj) {
+            const d = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
+            const dayNum = d.getUTCDay() || 7;
+            d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+            const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+            return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+        }
+
+        function renderRealCalendarMonth(containerId, ledgerDays, startDateStr, onSelectDate) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (!ledgerDays || ledgerDays.length === 0) return;
+
+            const dayMap = new Map(ledgerDays.map(d => [d.dateStr, d]));
+            const firstDate = new Date(ledgerDays[0].dateStr + 'T00:00:00');
+            const lastDate = new Date(ledgerDays[ledgerDays.length - 1].dateStr + 'T00:00:00');
+
+            let monthCursor = new Date(firstDate.getFullYear(), firstDate.getMonth(), 1);
+            const endMonth = new Date(lastDate.getFullYear(), lastDate.getMonth(), 1);
+
+            while (monthCursor <= endMonth) {
+                const year = monthCursor.getFullYear();
+                const month = monthCursor.getMonth();
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                const startWeekday = new Date(year, month, 1).getDay();
+                const kollamYear = month >= 7 ? year - 824 : year - 825;
+                const mlMonthLabel = `${MALAYALAM_MONTH_SPAN[month]} (${kollamYear})`;
+
+                // Build spiral rings SVG row at top of wall-calendar sheet
+                const ringsHtml = Array.from({ length: 14 }, () => `
+                    <div class="flex flex-col items-center">
+                        <div class="w-1.5 h-3.5 bg-slate-300 rounded-full shadow-inner border border-slate-500"></div>
+                        <div class="w-2.5 h-1.5 bg-slate-900 rounded-full -mt-1"></div>
+                    </div>
+                `).join('');
+
+                const sheetWrapper = document.createElement('div');
+                sheetWrapper.className = 'col-span-7 mb-6 rounded-2xl overflow-hidden shadow-2xl border-2 border-rose-600 bg-white text-slate-900';
+
+                // Top spiral strip + Crimson Wall-Calendar Header Banner
+                let sheetHtml = `
+                    <div class="bg-slate-100 px-4 pt-1.5 pb-1 flex justify-between items-center border-b border-slate-200">
+                        ${ringsHtml}
+                    </div>
+                    <div class="bg-gradient-to-r from-rose-600 via-red-600 to-rose-600 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-white">
+                        <div>
+                            <h4 class="text-xl sm:text-2xl font-black tracking-wide uppercase leading-none">
+                                ${monthCursor.toLocaleDateString('en-US', { month: 'long' })}
+                            </h4>
+                            <span class="text-[11px] font-bold text-rose-100 tracking-wide mt-1 block">${mlMonthLabel}</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-2xl sm:text-3xl font-black tracking-tight text-rose-100/95 leading-none">${year}</span>
+                            <span class="text-[9px] uppercase tracking-widest text-rose-100 block font-bold mt-0.5">Kerala Holiday & Fleet Sheet</span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-8 bg-slate-950 text-[10px] font-black uppercase tracking-wider text-center border-b border-slate-800">
+                        <div class="py-1.5 text-rose-400">Sunday</div>
+                        <div class="py-1.5 text-white">Monday</div>
+                        <div class="py-1.5 text-white">Tuesday</div>
+                        <div class="py-1.5 text-white">Wednesday</div>
+                        <div class="py-1.5 text-white">Thursday</div>
+                        <div class="py-1.5 text-white">Friday</div>
+                        <div class="py-1.5 text-rose-400">Saturday</div>
+                        <div class="py-1.5 text-amber-300 bg-slate-900 border-l border-slate-800">Week</div>
+                    </div>
+                    <div class="grid grid-cols-8 bg-white" data-month-grid="${year}-${month}"></div>
+                `;
+                sheetWrapper.innerHTML = sheetHtml;
+
+                const gridEl = sheetWrapper.querySelector('[data-month-grid]');
+                const monthHolidaysList = [];
+
+                // Calculate total weeks needed for this month
+                const totalSlots = startWeekday + daysInMonth;
+                const totalWeeks = Math.ceil(totalSlots / 7);
+
+                for (let w = 0; w < totalWeeks; w++) {
+                    let weekSampleDate = null;
+
+                    for (let dow = 0; dow < 7; dow++) {
+                        const slotIdx = w * 7 + dow;
+                        const calDay = slotIdx - startWeekday + 1;
+                        const isWeekend = (dow === 0 || dow === 6);
+
+                        if (calDay < 1 || calDay > daysInMonth) {
+                            const emptyCell = document.createElement('div');
+                            emptyCell.className = `min-h-[68px] sm:min-h-[76px] border-r border-b border-slate-300 ${isWeekend ? 'bg-rose-50/80' : 'bg-slate-50/60'}`;
+                            gridEl.appendChild(emptyCell);
+                            continue;
+                        }
+
+                        const dateObj = new Date(year, month, calDay);
+                        if (!weekSampleDate) weekSampleDate = dateObj;
+
+                        const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(calDay).padStart(2, '0')}`;
+                        const record = dayMap.get(iso);
+                        const isStartDate = (iso === startDateStr);
+                        const holidayInfo = KERALA_HOLIDAYS[iso] || null;
+                        const isSecondSaturday = (dow === 6 && calDay >= 8 && calDay <= 14);
+
+                        if (holidayInfo) {
+                            monthHolidaysList.push({
+                                day: calDay,
+                                iso,
+                                weekday: dateObj.toLocaleDateString('en-US', { weekday: 'short' }),
+                                en: holidayInfo.en,
+                                ml: holidayInfo.ml
+                            });
+                        }
+
+                        const cell = document.createElement(record ? 'button' : 'div');
+                        if (record) {
+                            cell.type = 'button';
+                            if (onSelectDate) {
+                                cell.onclick = () => onSelectDate(record);
+                            }
+                        }
+
+                        // Cell background: pink tint for Sundays/Holidays, crisp white for working days
+                        let baseBg = (isWeekend || holidayInfo) ? 'bg-rose-50' : 'bg-white';
+                        if (record) {
+                            if (record.paymentStatus === 'paid') baseBg = 'bg-emerald-50/90 hover:bg-emerald-100';
+                            else if (record.paymentStatus === 'waived') baseBg = 'bg-sky-50/90 hover:bg-sky-100';
+                            else baseBg = (isWeekend || holidayInfo) ? 'bg-rose-100/80 hover:bg-rose-200/70' : 'bg-rose-50/50 hover:bg-rose-100/60';
+                        }
+
+                        const numColor = (dow === 0 || holidayInfo) ? 'text-rose-600' : (dow === 6 ? 'text-rose-500' : 'text-slate-900');
+
+                        let statusBadgeHtml = '';
+                        if (record) {
+                            if (record.paymentStatus === 'paid') {
+                                statusBadgeHtml = `<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-600 text-white text-xs font-black shadow-sm">✓</span>`;
+                            } else if (record.paymentStatus === 'waived') {
+                                statusBadgeHtml = `<span class="px-1 py-0.5 rounded bg-sky-600 text-white text-[8px] font-black uppercase">${record.rawStatus}</span>`;
+                            } else {
+                                statusBadgeHtml = `<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-rose-600 text-white text-xs font-black shadow-sm">✕</span>`;
+                            }
+                        }
+
+                        const holidayCaption = holidayInfo
+                            ? `<div class="text-[8px] sm:text-[9px] leading-tight font-bold text-rose-700 truncate w-full" title="${holidayInfo.en} (${holidayInfo.ml})">${holidayInfo.ml}</div>`
+                            : (isSecondSaturday ? `<div class="text-[8px] leading-tight font-semibold text-rose-500 truncate w-full">2nd Sat</div>` : '');
+
+                        cell.className = `min-h-[68px] sm:min-h-[76px] p-1.5 border-r border-b border-slate-300 ${baseBg} flex flex-col justify-between items-start text-left transition relative ${record ? 'cursor-pointer' : ''}`;
+                        cell.innerHTML = `
+                            <div class="w-full flex items-start justify-between">
+                                <span class="text-lg sm:text-xl font-black leading-none ${numColor}">${calDay}</span>
+                                <div class="flex items-center gap-0.5">
+                                    ${isStartDate ? '<span class="text-amber-500 text-sm font-black drop-shadow-sm" title="Start / Joining Date">★</span>' : ''}
+                                    ${statusBadgeHtml}
+                                </div>
+                            </div>
+                            ${holidayCaption}
+                        `;
+                        gridEl.appendChild(cell);
+                    }
+
+                    // 8th Column: Week Number
+                    const weekNum = weekSampleDate ? getISOWeekNumber(weekSampleDate) : '';
+                    const weekCell = document.createElement('div');
+                    weekCell.className = 'min-h-[68px] sm:min-h-[76px] border-b border-slate-300 bg-slate-50 flex items-center justify-center text-xs sm:text-sm font-extrabold text-slate-600';
+                    weekCell.textContent = weekNum;
+                    gridEl.appendChild(weekCell);
+                }
+
+                // Malayalam Calendar Holiday & Observance Footer Strip
+                const footerDiv = document.createElement('div');
+                footerDiv.className = 'bg-slate-50 px-3.5 py-2.5 border-t border-slate-300 text-[11px]';
+                if (monthHolidaysList.length > 0) {
+                    const itemsHtml = monthHolidaysList.map(h => `
+                        <span class="inline-flex items-center gap-1 bg-white border border-rose-200 text-slate-800 px-2 py-0.5 rounded-md shadow-xs">
+                            <strong class="text-rose-600">${h.day} (${h.weekday}):</strong>
+                            <span class="font-bold">${h.ml}</span>
+                            <span class="text-slate-500">(${h.en})</span>
+                        </span>
+                    `).join('');
+                    footerDiv.innerHTML = `
+                        <div class="font-black text-[10px] uppercase tracking-wider text-rose-700 mb-1.5">📅 Kerala Holidays & Observances (${monthCursor.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}):</div>
+                        <div class="flex flex-wrap gap-1.5">${itemsHtml}</div>
+                    `;
+                } else {
+                    footerDiv.innerHTML = `<span class="text-[10px] font-bold text-slate-500">📅 No gazetted weekday festival holidays in ${monthCursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} (All Sundays & 2nd Saturday are closed holidays).</span>`;
+                }
+                sheetWrapper.appendChild(footerDiv);
+
+                container.appendChild(sheetWrapper);
+                monthCursor = new Date(year, month + 1, 1);
+            }
+        }
+
         // ================= ADMIN CONSOLE NAVIGATION & VIEWS =================
         function switchAdminTab(tabName) {
             state.activeAdminTab = tabName;
@@ -1736,45 +2070,13 @@ function doPost(e) {
         function renderAdminCalendar(ledgerData) {
             const titlePrefix = (ledgerData.cycle.index === 'ALL' || ledgerData.cycle.index === 'CUSTOM') ? '' : `Cycle ${ledgerData.cycle.index + 1}: `;
             document.getElementById('adminCalendarTitle').textContent = `${titlePrefix}${ledgerData.cycle.label}`;
-            const container = document.getElementById('adminCalendarDays');
-            container.innerHTML = '';
-
-            const firstDateObj = new Date(ledgerData.cycle.startStr + 'T00:00:00');
-            const firstDayOfWeek = firstDateObj.getDay();
-
-            for (let i = 0; i < firstDayOfWeek; i++) {
-                const spacer = document.createElement('div');
-                spacer.className = "bg-slate-950/20 border border-transparent rounded-lg p-2 min-h-[58px]";
-                container.appendChild(spacer);
-            }
-
-            ledgerData.days.forEach(day => {
-                const dayBtn = document.createElement('button');
-                dayBtn.type = 'button';
-                dayBtn.onclick = () => openAdminDayModal(day.dayNum);
-
-                let bgClass = "bg-rose-950/25 border-rose-900/40 text-rose-400 hover:bg-rose-900/40";
-                let statusLabel = `DUE ₹${day.expectedRent}`;
-
-                if (day.paymentStatus === 'waived') {
-                    bgClass = "bg-blue-950/40 border-blue-900/40 text-blue-300 hover:bg-blue-900/50";
-                    statusLabel = day.rawStatus.toUpperCase();
-                } else if (day.paymentStatus === 'paid') {
-                    bgClass = "bg-emerald-500 border-emerald-600 text-slate-950 hover:bg-emerald-400";
-                    statusLabel = `PAID ₹${day.allocatedAmount}`;
-                } else if (day.paymentStatus === 'partial') {
-                    bgClass = "bg-amber-400 border-amber-500 text-slate-950 hover:bg-amber-300";
-                    statusLabel = `PART ₹${day.allocatedAmount}`;
-                }
-
-                const calDateNum = day.dateStr.slice(8);
-                dayBtn.className = `${bgClass} border rounded-xl p-2 min-h-[64px] flex flex-col justify-between items-start text-left transition duration-150 transform hover:scale-[1.03] shadow-md cursor-pointer`;
-                dayBtn.innerHTML = `
-                    <span class="text-xs font-black block">${day.dayNum} (${calDateNum})</span>
-                    <span class="text-[8px] leading-tight font-black uppercase mt-1 opacity-90">${statusLabel}</span>
-                `;
-                container.appendChild(dayBtn);
-            });
+            const driver = state.drivers[state.selectedDriverId];
+            renderRealCalendarMonth(
+                'adminCalendarDays',
+                ledgerData.days,
+                driver ? driver.joinDate : '',
+                (day) => openAdminDayModal(day.dayNum)
+            );
         }
 
         // ================= PRINTABLE STATEMENTS & LEDGER REPORT =================
@@ -1983,7 +2285,7 @@ function doPost(e) {
                         <td class="py-3 px-4 font-bold text-slate-200">${p.date}</td>
                         <td class="py-3 px-4 font-mono text-slate-400">${p.id} ${sourceBadge}</td>
                         <td class="py-3 px-4 text-right font-black text-emerald-400">₹${Number(p.amount).toLocaleString()}</td>
-                        <td class="py-3 px-4 text-center print:hidden">
+                        <td class="py-3 px-4 text-center">
                             <button type="button" onclick="handleDeletePayment('${p.id}')" class="bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 px-2.5 py-1 rounded-lg text-[10px] font-bold transition">
                                 Void Receipt
                             </button>
@@ -2103,12 +2405,42 @@ function doPost(e) {
                     }
                 });
 
+                // Recorded Payment Receipts Log
+                let receiptsY = doc.lastAutoTable.finalY + 8;
+                doc.setFontSize(10);
+                doc.setFont('helvetica', 'bold');
+                doc.setTextColor(15, 23, 42);
+                doc.text(`Recorded Payment Receipts Log (${ledgerData.cyclePayments.length} Receipts)`, 14, receiptsY);
+
+                const sortedPayments = ledgerData.cyclePayments.slice().sort((a, b) => a.date.localeCompare(b.date));
+                const receiptRows = sortedPayments.length > 0
+                    ? sortedPayments.map((p, idx) => [
+                        `#${idx + 1}`,
+                        p.date,
+                        p.enteredBy === 'driver' ? 'Driver Logged' : 'Admin Verified',
+                        `Rs. ${Number(p.amount).toLocaleString()}`
+                    ])
+                    : [['-', '-', 'No payment receipts recorded in this window', 'Rs. 0']];
+
+                doc.autoTable({
+                    startY: receiptsY + 3,
+                    head: [['#', 'Receipt Date', 'Verification Source', 'Amount Received']],
+                    body: receiptRows,
+                    theme: 'grid',
+                    headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontSize: 8 },
+                    bodyStyles: { fontSize: 7.5, textColor: [30, 41, 59] },
+                    columnStyles: {
+                        0: { halign: 'center', cellWidth: 14 },
+                        3: { halign: 'right', fontStyle: 'bold' }
+                    }
+                });
+
                 // Day-by-Day Audit Schedule
                 const nextY = doc.lastAutoTable.finalY + 8;
                 doc.setFontSize(10);
                 doc.setFont('helvetica', 'bold');
                 doc.setTextColor(15, 23, 42);
-                doc.text('Day-by-Day Rent, Leave & Allocation Schedule', 14, nextY);
+                doc.text('Day-by-Day Rent, Leave & FIFO Allocation Schedule', 14, nextY);
 
                 const scheduleRows = ledgerData.days.map(d => [
                     `Day ${d.dayNum}`,
@@ -2163,7 +2495,7 @@ function doPost(e) {
                 doc.setFont('helvetica', 'bold');
                 doc.setTextColor(15, 23, 42);
                 doc.text(`Driver Digital / OTP Signature: _______________________`, 18, signY + 34);
-                doc.text(`Date & Verified Mobile / Aadhaar Ref: _________________`, 114, signY + 34);
+                doc.text(`Date & Verified Mobile / ID Ref: ______________________`, 114, signY + 34);
 
                 const safeFileName = `${driver.name.replace(/[^a-z0-9]/gi, '_')}_Statement_${ledgerData.cycle.startStr}_to_${ledgerData.cycle.endStr}.pdf`;
                 doc.save(safeFileName);
@@ -2233,14 +2565,11 @@ function doPost(e) {
                     <td class="py-3.5 px-4 text-right font-black text-slate-200">₹${d.dailyRent.toLocaleString()}</td>
                     <td class="py-3.5 px-4 text-center font-bold text-amber-400">${d.joinDate}</td>
                     <td class="py-3.5 px-4 text-center font-bold text-emerald-400">₹${(d.advanceDeposit || 0).toLocaleString()}</td>
-                    <td class="py-3.5 px-4 text-center font-mono text-slate-300">${d.pin}</td>
+                    <td class="py-3.5 px-4 text-center font-mono text-slate-400 tracking-widest">••••</td>
                     <td class="py-3.5 px-4 text-center">
                         <div class="flex items-center justify-center space-x-1.5">
                             <button type="button" onclick="openEditDriverModal('${d.id}')" class="bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 border border-emerald-500/30 px-2.5 py-1.5 rounded-lg text-[10px] font-extrabold transition">
-                                ✏️ Edit
-                            </button>
-                            <button type="button" onclick="handleEditDriverPin('${d.id}')" class="bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-700 px-2.5 py-1.5 rounded-lg text-[10px] font-bold transition">
-                                PIN
+                                ✏️ Edit / Reset PIN
                             </button>
                             <button type="button" onclick="handleDeleteDriver('${d.id}')" class="bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 border border-rose-500/30 px-2.5 py-1.5 rounded-lg text-[10px] font-extrabold transition">
                                 Revoke
@@ -2264,7 +2593,7 @@ function doPost(e) {
             document.getElementById('editDriverAdvance').value = driver.advanceDeposit || 0;
             document.getElementById('editDriverJoinDate').value = driver.joinDate;
             document.getElementById('editDriverLeaves').value = driver.allocatedLeaves;
-            document.getElementById('editDriverPin').value = driver.pin;
+            document.getElementById('editDriverPin').value = '';
 
             const modal = document.getElementById('editDriverModal');
             modal.classList.remove('hidden');
@@ -2281,7 +2610,7 @@ function doPost(e) {
             setTimeout(() => { modal.classList.add('hidden'); }, 300);
         }
 
-        function saveEditedDriver(event) {
+        async function saveEditedDriver(event) {
             event.preventDefault();
             const driverId = document.getElementById('editDriverId').value;
             const driver = state.drivers[driverId];
@@ -2293,7 +2622,12 @@ function doPost(e) {
             driver.advanceDeposit = parseInt(document.getElementById('editDriverAdvance').value, 10) || 0;
             driver.joinDate = document.getElementById('editDriverJoinDate').value;
             driver.allocatedLeaves = parseInt(document.getElementById('editDriverLeaves').value, 10) || 0;
-            driver.pin = document.getElementById('editDriverPin').value.trim();
+
+            const newPinVal = document.getElementById('editDriverPin').value.trim();
+            if (newPinVal) {
+                driver.pinHash = await sha256Hex(newPinVal);
+                delete driver.pin;
+            }
 
             saveDatabase();
             closeEditDriverModal();
@@ -2301,17 +2635,6 @@ function doPost(e) {
             populateAdminReportControls();
             populateLoginDriverSelect();
             showToast(`Updated details for ${driver.name}!`);
-        }
-
-        function handleEditDriverPin(driverId) {
-            const driver = state.drivers[driverId];
-            if (!driver) return;
-            const currentPin = driver.pin;
-            const nextPin = (parseInt(currentPin, 10) + 1111) % 10000;
-            driver.pin = String(nextPin).padStart(4, '0');
-            saveDatabase();
-            renderAdminDriversDirectory();
-            showToast(`Rotated ${driver.name}'s PIN to ${driver.pin}`);
         }
 
         async function handleDeleteDriver(driverId) {
@@ -2325,7 +2648,7 @@ function doPost(e) {
             }
         }
 
-        function handleCreateDriver(event) {
+        async function handleCreateDriver(event) {
             event.preventDefault();
             const name = document.getElementById('newDriverName').value.trim();
             const vehicleNumber = document.getElementById('newDriverVehicle').value.trim();
@@ -2333,10 +2656,11 @@ function doPost(e) {
             const advanceDeposit = parseInt(document.getElementById('newDriverAdvance').value);
             const joinDate = document.getElementById('newDriverJoinDate').value;
             const allocatedLeaves = parseInt(document.getElementById('newDriverLeaves').value);
-            const pin = document.getElementById('newDriverPin').value;
+            const rawPin = document.getElementById('newDriverPin').value.trim();
+            const pinHash = await sha256Hex(rawPin);
 
             const driverId = name.toLowerCase().replace(/[^a-z0-9]/g, '_');
-            state.drivers[driverId] = { id: driverId, name, vehicleNumber, dailyRent, advanceDeposit, joinDate, allocatedLeaves, pin };
+            state.drivers[driverId] = { id: driverId, name, vehicleNumber, dailyRent, advanceDeposit, joinDate, allocatedLeaves, pinHash };
             state.selectedDriverId = driverId;
             state.selectedCycleIndex = 0;
             saveDatabase();
@@ -2753,7 +3077,6 @@ function doPost(e) {
             const driverId = document.getElementById('bulkDriverSelect').value;
             const importedDates = new Set(parsedBulkRows.map(r => r.date));
 
-            // Replace prior bulk records for the exact imported dates to avoid duplicate double-counting
             state.payments = state.payments.filter(p => !(p.driverId === driverId && p.id.startsWith('bulk_') && importedDates.has(p.date)));
             state.services = state.services.filter(s => !(s.driverId === driverId && s.id.startsWith('srv_bulk_') && importedDates.has(s.date)));
 
@@ -2976,44 +3299,13 @@ function doPost(e) {
                 warningBanner.classList.add('hidden');
             }
 
-            const container = document.getElementById('driverCalendarDays');
-            container.innerHTML = '';
-
-            const firstDateObj = new Date(ledger.cycle.startStr + 'T00:00:00');
-            const firstDayOfWeek = firstDateObj.getDay();
-
-            for (let i = 0; i < firstDayOfWeek; i++) {
-                const spacer = document.createElement('div');
-                spacer.className = "bg-slate-950/20 rounded-xl p-1 min-h-[54px]";
-                container.appendChild(spacer);
-            }
-
-            ledger.days.forEach(day => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.onclick = () => openDriverDayModal(day.dateStr);
-
-                let bgClass = "bg-rose-950/25 border border-rose-900/40 text-rose-400";
-                let subText = `₹${day.expectedRent}`;
-
-                if (day.paymentStatus === 'waived') {
-                    bgClass = "bg-blue-950/40 border border-blue-900/40 text-blue-300";
-                    subText = day.rawStatus.toUpperCase();
-                } else if (day.paymentStatus === 'paid') {
-                    bgClass = "bg-emerald-500 border border-emerald-600 text-slate-950";
-                    subText = "PAID";
-                } else if (day.paymentStatus === 'partial') {
-                    bgClass = "bg-amber-400 border border-amber-500 text-slate-950";
-                    subText = `₹${day.allocatedAmount}`;
-                }
-
-                btn.className = `${bgClass} rounded-xl p-1.5 min-h-[56px] flex flex-col justify-between items-center text-center transition active:scale-95 shadow`;
-                btn.innerHTML = `
-                    <span class="text-[11px] font-black">${day.dayNum} <span class="opacity-70 font-normal">(${day.dateStr.slice(8)})</span></span>
-                    <span class="text-[8px] font-black uppercase">${subText}</span>
-                `;
-                container.appendChild(btn);
-            });
+            const driver = state.drivers[driverId];
+            renderRealCalendarMonth(
+                'driverCalendarDays',
+                ledger.days,
+                driver ? driver.joinDate : '',
+                (day) => openDriverDayModal(day.dateStr)
+            );
         }
 
         function openDriverDayModal(dateStr) {
@@ -3112,14 +3404,21 @@ function doPost(e) {
             updateDriverDashboardView();
         }
 
-        window.onload = function() {
+        function bootFleetApp() {
+            if (window.__fleetAppBooted) return;
+            window.__fleetAppBooted = true;
             loadDatabase();
             populateLoginDriverSelect();
             switchLoginMode('driver');
-            if (state.googleSheetUrl) {
-                pullFromGoogleSheet(false);
-            }
-        };
+            pullFromGoogleSheet(false);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', bootFleetApp);
+        } else {
+            bootFleetApp();
+        }
+        window.addEventListener('load', bootFleetApp);
     </script>
 </body>
 </html>
